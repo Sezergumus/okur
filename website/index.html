@@ -1,0 +1,488 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Okur Analytics — Privacy-friendly reading analytics for technical blogs</title>
+    <meta
+      name="description"
+      content="Know who actually read your post, who skimmed, and where readers slowed down. Under 3 KB gzip, zero cookies, standard PostgreSQL, open source."
+    />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="icon" type="image/png" href="./assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&family=Source+Sans+3:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("okur.theme");
+          if (stored === "dark" || stored === "light") {
+            document.documentElement.setAttribute("data-theme", stored);
+          } else if (
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+          ) {
+            document.documentElement.setAttribute("data-theme", "dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="reading-line-overlay" class="reading-line-overlay" data-visible="false" aria-hidden="true">
+      <span class="reading-line-tag">40% reading line · active section detector</span>
+    </div>
+
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a href="#top" class="brand-lockup">
+          <img
+            src="./assets/mascot-stamp.webp"
+            alt="Okur Analytics stamp"
+            class="brand-stamp"
+            width="28"
+            height="28"
+          />
+          <span class="wordmark"><span class="wordmark-mark">Okur</span></span>
+          <span class="brand-sub">v0.1.0</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#sandbox">Interactive Demo</a>
+          <a href="#architecture">How it works</a>
+          <a href="#quickstart">Quickstart</a>
+          <a href="#family">Koru × Okur</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button
+            id="theme-toggle"
+            type="button"
+            class="btn theme-btn"
+            aria-label="Toggle Paper & Ink or Night Reading theme"
+            title="Switch Paper & Ink / Night Reading"
+          >
+            <span id="theme-icon" aria-hidden="true">◐</span>
+          </button>
+          <a
+            href="https://github.com/Sezergumus/okur"
+            class="btn"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+          </a>
+          <a href="#quickstart" class="btn btn-primary">Self-host free</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="telemetry-bar" role="region" aria-label="Live client-side reading telemetry preview">
+      <div class="container telemetry-inner">
+        <div class="telemetry-metrics">
+          <span class="telemetry-pill">
+            <span class="live-dot" aria-hidden="true"></span>
+            <strong>This page, locally</strong>
+          </span>
+          <span class="telemetry-sep">·</span>
+          <span>Engaged <strong id="tel-engaged">0s</strong></span>
+          <span class="telemetry-sep">·</span>
+          <span>Scroll <strong id="tel-scroll">0%</strong></span>
+          <span class="telemetry-sep">·</span>
+          <span>Section <strong id="tel-section">#hero</strong></span>
+          <span class="telemetry-sep">·</span>
+          <span>Cookies <strong>0</strong> · Network <strong>0 B</strong></span>
+        </div>
+        <button id="line-toggle" type="button" class="line-toggle" aria-pressed="false">
+          Show 40% reading line
+        </button>
+      </div>
+    </div>
+
+    <main id="top">
+      <section id="hero" class="hero" data-demo-section="#hero">
+        <div class="container">
+          <div class="hero-grid">
+            <div>
+              <div class="eyebrow reveal reveal-1">
+                <span>Okur Analytics</span>
+                <span>·</span>
+                <span>Open Source · MIT + AGPL-3.0</span>
+              </div>
+              <h1 class="hero-title reveal reveal-2">
+                Know who actually <em>read</em> your post — not just who opened the tab.
+              </h1>
+              <p class="hero-lede reveal reveal-3">
+                Privacy-friendly reading analytics for technical blogs. Measure real engaged time,
+                read vs. skim rates, and per-section dwell along the 40% reading line — in under
+                3 KB gzip, with zero cookies and plain PostgreSQL.
+              </p>
+
+              <div class="hero-cta-row reveal reveal-4">
+                <a
+                  href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSezergumus%2Fokur&root-directory=apps%2Fcollector&project-name=okur-analytics&repository-name=okur-analytics&env=DATABASE_URL,OKUR_DASHBOARD_PASSWORD&envDescription=Standard%20PostgreSQL%20URL%20and%20a%20password%20to%20unlock%20the%20remote%20dashboard"
+                  class="btn btn-primary"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Deploy to Vercel
+                </a>
+                <a href="#sandbox" class="btn">Try live reading ledger</a>
+                <a href="#quickstart" class="btn">Docker &amp; npm</a>
+              </div>
+
+              <div class="hero-snippet reveal reveal-4">
+                <code id="hero-script-code">&lt;script defer src="https://analytics.example.com/okur.js" data-site="my-blog"&gt;&lt;/script&gt;</code>
+                <button
+                  type="button"
+                  class="btn btn-compact"
+                  data-copy-target="hero-script-code"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-mascot-col reveal reveal-3">
+              <div class="mascot-stage">
+                <img
+                  src="./assets/mascot-paper.webp"
+                  alt="Okur Analytics miner character with headlamp reading underground"
+                  class="mascot-img mascot-img-paper"
+                />
+                <img
+                  src="./assets/mascot-night.webp"
+                  alt="Okur Analytics night reading tunnel illustration"
+                  class="mascot-img mascot-img-night"
+                />
+              </div>
+              <p class="mascot-caption">
+                Scroll depth is how deep the tunnel goes. The margin view shows every heading where
+                readers slowed down.
+              </p>
+            </div>
+          </div>
+
+          <div class="proof-strip">
+            <div class="proof-cell">
+              <div class="proof-num">2.9 KB</div>
+              <div class="proof-label">Gzipped drop-in tracker (MIT, zero deps)</div>
+            </div>
+            <div class="proof-cell">
+              <div class="proof-num">0 cookies</div>
+              <div class="proof-label">UTC daily rotating salt · IP never stored</div>
+            </div>
+            <div class="proof-cell">
+              <div class="proof-num">40% line</div>
+              <div class="proof-label">Per-section dwell &amp; reach funnel</div>
+            </div>
+            <div class="proof-cell">
+              <div class="proof-num">1 SQL</div>
+              <div class="proof-label">Standard Postgres · Neon, Supabase, or Docker</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sandbox" class="section" data-demo-section="#sandbox">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Interactive Reading Ledger</div>
+              <h2 class="section-title">Inspect how readers move through an essay.</h2>
+              <p class="section-sub">
+                Switch articles, drag the reading speed threshold to recalculate
+                <strong>Read vs. Skim</strong> live from raw rows, toggle dwell per 100 words, or
+                click any heading to inspect P75 dwell.
+              </p>
+            </div>
+          </div>
+
+          <div class="sandbox-frame">
+            <div class="sandbox-chrome">
+              <div class="sandbox-status">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span>Live sandbox · example.com · zero network calls</span>
+              </div>
+              <div class="sandbox-article-tabs" id="sandbox-article-tabs" role="group" aria-label="Sample articles"></div>
+            </div>
+
+            <div class="sandbox-body">
+              <div class="sandbox-kpis" id="sandbox-kpis"></div>
+
+              <div class="outcome-panel">
+                <div class="outcome-head">
+                  <div>
+                    <h3 class="panel-title" id="sandbox-article-title"></h3>
+                    <div class="mono" style="font-size: 0.74rem; color: var(--ink-muted)" id="sandbox-article-meta"></div>
+                  </div>
+                  <label class="wpm-control">
+                    <span>Reading speed</span>
+                    <input id="wpm-slider" type="range" min="160" max="320" step="10" value="230" />
+                    <strong id="wpm-value">230 wpm</strong>
+                  </label>
+                </div>
+
+                <div class="outcome-bar" id="outcome-bar" role="img" aria-label="Reading outcomes breakdown"></div>
+                <div class="outcome-legend" id="outcome-legend"></div>
+              </div>
+
+              <div class="sandbox-split">
+                <div class="panel-card">
+                  <div class="panel-head">
+                    <div>
+                      <h3 class="panel-title">Where readers slow down</h3>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--ink-muted)">
+                        Click any section row to expand P75 dwell &amp; reach
+                      </div>
+                    </div>
+                    <div role="group" aria-label="Dwell normalization">
+                      <button
+                        type="button"
+                        class="seg-btn"
+                        data-dwell-mode="total"
+                        aria-pressed="true"
+                      >
+                        Total dwell
+                      </button>
+                      <button
+                        type="button"
+                        class="seg-btn"
+                        data-dwell-mode="per100"
+                        aria-pressed="false"
+                      >
+                        Per 100 words
+                      </button>
+                    </div>
+                  </div>
+                  <div class="margin-list" id="margin-list"></div>
+                </div>
+
+                <div class="panel-card">
+                  <div class="panel-head">
+                    <div>
+                      <h3 class="panel-title">Daily readership</h3>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--ink-muted)">
+                        Hover bars/points to inspect daily visitors &amp; views
+                      </div>
+                    </div>
+                    <div role="group" aria-label="Chart range">
+                      <button type="button" class="seg-btn" data-chart-days="7" aria-pressed="false">
+                        7d
+                      </button>
+                      <button type="button" class="seg-btn" data-chart-days="14" aria-pressed="true">
+                        14d
+                      </button>
+                    </div>
+                  </div>
+                  <div class="chart-wrap" id="chart-wrap">
+                    <svg id="traffic-svg" class="chart-svg" viewBox="0 0 420 196" preserveAspectRatio="none"></svg>
+                    <div id="chart-tooltip" class="chart-tooltip" data-visible="false"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="architecture" class="section" data-demo-section="#architecture">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Design &amp; Data Honesty</div>
+              <h2 class="section-title">Built like an editorial ledger, not an ad-tech funnel.</h2>
+              <p class="section-sub">
+                Every metric is computed directly from raw PostgreSQL rows with transparent rules
+                and zero hidden heuristics.
+              </p>
+            </div>
+          </div>
+
+          <div class="bento-grid">
+            <article class="bento-cell">
+              <span class="bento-num">01 / READING LINE</span>
+              <h3 class="bento-title">Engaged time that stops when the reader leaves.</h3>
+              <p class="bento-text">
+                The timer ticks only while the tab is visible and the visitor interacted within the
+                last 15 seconds. Active sections are detected as headings cross the 40% reading line
+                — and forged beacons larger than elapsed time are rejected server-side.
+              </p>
+            </article>
+
+            <article class="bento-cell">
+              <span class="bento-num">02 / QUERY-TIME TRUTH</span>
+              <h3 class="bento-title">True medians, never averaged across days.</h3>
+              <p class="bento-text">
+                Read vs. skim classification (<code class="mono">reached_end</code> + 40% of your
+                site&apos;s <code class="mono">readingWpm</code>) runs at query time. Change a
+                site&apos;s reading speed and historical analytics recalculate immediately without a
+                redeploy.
+              </p>
+            </article>
+
+            <article class="bento-cell">
+              <span class="bento-num">03 / PRIVACY BY ARCHITECTURE</span>
+              <h3 class="bento-title">No cookies, no stored IPs, daily rotating salts.</h3>
+              <p class="bento-text">
+                Daily visitors are counted using
+                <code class="mono">SHA-256(daily_salt + site + IP + UA)</code>. Previous days&apos;
+                salts are deleted automatically and the dashboard&apos;s read-only Postgres role has
+                zero access to the <code class="mono">salts</code> table.
+              </p>
+            </article>
+
+            <article class="bento-cell">
+              <span class="bento-num">04 / MULTI-SITE &amp; SELF-HOSTABLE</span>
+              <h3 class="bento-title">Vercel + Neon, or one-command Docker Compose.</h3>
+              <p class="bento-text">
+                Manage multiple sites from <code class="mono">/dashboard/sites</code>, CLI
+                (<code class="mono">pnpm site:add</code>), or upsert-only
+                <code class="mono">okur.yml</code>. Run the panel locally, password-protected on a
+                VPS, or share an unguessable read-only link at
+                <code class="mono">/share/[token]</code>.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="quickstart" class="section" data-demo-section="#quickstart">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Quickstart</div>
+              <h2 class="section-title">Up and reading in under two minutes.</h2>
+              <p class="section-sub">
+                Drop in the 2.9 KB script, install the typed <code class="mono">okur</code> npm
+                package for React/Next.js, or boot the full self-hosted stack with one Docker
+                command.
+              </p>
+            </div>
+          </div>
+
+          <div class="install-box">
+            <div class="install-tabs" role="tablist" aria-label="Installation method">
+              <button type="button" class="seg-btn" data-install-tab="docker" aria-pressed="true">
+                Docker Compose
+              </button>
+              <button type="button" class="seg-btn" data-install-tab="script" aria-pressed="false">
+                HTML / Astro
+              </button>
+              <button type="button" class="seg-btn" data-install-tab="next" aria-pressed="false">
+                npm (Next.js / React)
+              </button>
+              <button type="button" class="seg-btn" data-install-tab="yaml" aria-pressed="false">
+                okur.yml (GitOps)
+              </button>
+              <button
+                id="copy-install-btn"
+                type="button"
+                class="btn btn-compact"
+                style="margin-left: auto"
+              >
+                Copy snippet
+              </button>
+            </div>
+            <pre class="install-code"><code id="install-code-body"></code></pre>
+          </div>
+
+          <div class="deploy-callout">
+            <div>
+              <strong class="serif" style="font-size: 1.15rem">Prefer serverless on Vercel + Neon?</strong>
+              <div style="font-size: 0.88rem; color: var(--ink-secondary); margin-top: 2px">
+                Clone the collector to Vercel, attach a free Neon Frankfurt Postgres database, and
+                run <code class="mono">pnpm db:migrate</code>.
+              </div>
+            </div>
+            <a
+              href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSezergumus%2Fokur&root-directory=apps%2Fcollector&project-name=okur-analytics&repository-name=okur-analytics&env=DATABASE_URL,OKUR_DASHBOARD_PASSWORD&envDescription=Standard%20PostgreSQL%20URL%20and%20a%20password%20to%20unlock%20the%20remote%20dashboard"
+              class="btn btn-primary"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Deploy to Vercel →
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="family" class="section" data-demo-section="#family">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">The Anagram Family</div>
+              <h2 class="section-title">Koru guards. Okur reads.</h2>
+              <p class="section-sub">
+                Same four letters, two Turkish verbs, deliberately opposite moods — obsidian night
+                for uptime alerts, warm cotton paper for calm reading analysis.
+              </p>
+            </div>
+          </div>
+
+          <div class="family-grid">
+            <article class="family-card family-card-koru">
+              <span class="family-tag" style="color: var(--koru-green)">K · O · R · U — "Guards"</span>
+              <h3>Koru Uptime</h3>
+              <p>
+                Self-hosted uptime monitoring, incident ledgers, and clean status pages in an
+                obsidian-dark interface built for high-signal alerts.
+              </p>
+              <a
+                href="https://github.com/Sezergumus/koru-uptime"
+                class="family-link"
+                target="_blank"
+                rel="noreferrer"
+              >
+                github.com/Sezergumus/koru-uptime →
+              </a>
+            </article>
+
+            <article class="family-card family-card-okur">
+              <span class="family-tag" style="color: var(--accent)">O · K · U · R — "Reads"</span>
+              <h3>Okur Analytics</h3>
+              <p>
+                Editorial reading analytics for technical writers — measuring depth, dwell, and
+                completion without cookies or visual noise.
+              </p>
+              <a
+                href="https://github.com/Sezergumus/okur"
+                class="family-link"
+                target="_blank"
+                rel="noreferrer"
+              >
+                github.com/Sezergumus/okur →
+              </a>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong class="serif" style="color: var(--ink); font-size: 1rem">Okur Analytics</strong>
+          <span> · Split license: </span>
+          <span class="mono">packages/tracker</span> (MIT) ·
+          <span class="mono">apps/collector</span> (AGPL-3.0-only)
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/Sezergumus/okur" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/Sezergumus/okur/blob/main/docs/integration.md" target="_blank" rel="noreferrer">Integration</a>
+          <a href="https://github.com/Sezergumus/okur/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contributing</a>
+          <a href="https://github.com/Sezergumus/okur/blob/main/CLA.md" target="_blank" rel="noreferrer">CLA</a>
+          <a href="https://github.com/Sezergumus/okur/blob/main/SECURITY.md" target="_blank" rel="noreferrer">Security</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to **Okur Analytics** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-22
+
+First public open-source release of **Okur Analytics** (*Koru guards, Okur reads*).
+
+### Added
+- **Reading Analytics Tracker (`packages/tracker` / `okur`, MIT):**
+  - Drop-in `<script>` bundle (`dist/okur.js`, **2.9 KB gzip**, zero runtime dependencies).
+  - Dual ESM package exports (`okur`, `okur/auto`, `okur/react`, `okur/next`, `okur/okur.js`) with generated TypeScript declarations (`.d.ts`).
+  - Engaged reading time (visible tab + 15 s activity window), scroll depth, end sentinel, 40% reading-line section dwell, custom events, `data-okur-ignore`, `data-respect-dnt="true"` (DNT & Global Privacy Control), `?notrack=1` opt-out, and `?okur_debug=1`.
+- **Collector & Editorial Reading Ledger (`apps/collector`, AGPL-3.0-only):**
+  - `POST /api/e` ingestion with strict per-site origin allowlists (supporting `*.example.com` wildcards and opt-in `ALLOW_LOCALHOST_ORIGIN=1`), bot filtering, server-side engagement capping, and UTC daily salted SHA-256 visitor hashes.
+  - Paper & Ink + Night Reading editorial dashboard with Overview KPIs, `24h`/`7d`/`30d`/`90d` windows, dynamic per-site section filters and `readingWpm` thresholds, click-to-filter cross-filtering, Article Margin Tunnel view (`Total dwell` / `Per 100 words`), Visitor daily timelines, `Cmd+K` palette, and CSV/JSON export.
+  - Multi-site management UI (`/dashboard/sites`) with setup snippets, live **Send test hit / Check live traffic** verification, one-click `?notrack=1` links, plus `pnpm site:add` and upsert-only `pnpm site:sync` (`okur.yml`).
+  - Dual dashboard security modes: local-only (`OKUR_DASHBOARD=1`) and password-protected remote mode (`OKUR_DASHBOARD_PASSWORD` + signed `HttpOnly` cookie at `/login`).
+  - Optional per-site public read-only shared links (`/share/[token]`).
+  - Retention pruning via `pnpm db:prune` and `CRON_SECRET`-protected `/api/cron/prune`.
+- **Self-Hosting & Launch:**
+  - Multi-stage production `Dockerfile`, single-command `docker-compose.yml` (`collector + postgres`), and GHCR multi-arch publish workflow.
+  - Editorial landing page & interactive Reading Ledger sandbox (`website/`) with GitHub Pages deployment workflow.
+  - Open-source governance: split MIT / AGPL-3.0-only licensing, `CONTRIBUTING.md`, `CLA.md`, and `SECURITY.md`.

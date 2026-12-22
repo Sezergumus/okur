@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a bug in the tracker, collector, dashboard, CLI, or Docker setup
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Tracker (packages/tracker / okur)
+        - Collector API (/api/e)
+        - Editorial Dashboard (/dashboard)
+        - CLI / okur.yml sync
+        - Docker / Self-hosting
+        - Documentation / Website
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Node 24, PostgreSQL 16, Vercel / Docker, Browser"
