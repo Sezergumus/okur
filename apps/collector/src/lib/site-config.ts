@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { DEFAULT_READING_WPM } from "./reading";
+
+export const MIN_READING_WPM = 80;
+export const MAX_READING_WPM = 600;
+export const MAX_SITE_SECTIONS = 12;
+export const MAX_ARTICLE_PREFIXES = 12;
+
+export interface SiteSectionConfig {
+  id: string;
+  label: string;
+  prefix: string;
+  isArticle?: boolean;
+}
+
+export interface SiteConfig {
+  readingWpm: number;
+  sections: SiteSectionConfig[];
+  articlePrefixes: string[];
+}
+
+export const DEFAULT_SITE_CONFIG: SiteConfig = {
+  readingWpm: DEFAULT_READING_WPM,
+  sections: [],
+  articlePrefixes: [],
+};
+
+const SECTION_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+const RESERVED_SECTION_IDS = new Set(["all", "other"]);
+
+export function clampReadingWpm(raw: unknown): number {
+  const n = typeof raw === "string" ? Number(raw) : raw;
+  if (typeof n !== "number" || !Number.isFinite(n)) {
+    return DEFAULT_READING_WPM;
+  }
+  return Math.round(Math.min(MAX_READING_WPM, Math.max(MIN_READING_WPM, n)));
+}
+
+export function normalizePathPrefix(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  let value = raw.trim();
+  if (!value || value.length > 128) return null;
+  if (/[\s?#\x00-\x1f]/.test(value)) return null;
+  if (!value.startsWith("/")) {
+    value = `/${value}`;
+  }
+  value = value.replace(/\/{2,}/g, "/");
+  if (value.length > 1 && value.endsWith("/")) {
+    value = value.slice(0, -1);
+  }
+  return value;
+}
+
+export function normalizeSectionId(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const value = raw.trim().toLowerCase();
+  if (!SECTION_ID_RE.test(value) || RESERVED_SECTION_IDS.has(value)) {
+    return null;
+  }
+  return value;
+}
+
+export function parseSiteConfig(raw: unknown): SiteConfig {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { readingWpm: DEFAULT_READING_WPM, sections: [], articlePrefixes: [] };
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const readingWpm = clampReadingWpm(obj.readingWpm);
+
+  const sections: SiteSectionConfig[] = [];
+  const seenSectionIds = new Set<string>();
+  if (Array.isArray(obj.sections)) {
+    for (const item of obj.sections) {
+      if (sections.length >= MAX_SITE_SECTIONS) break;
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const rec = item as Record<string, unknown>;
+      const id = normalizeSectionId(rec.id);
+      const prefix = normalizePathPrefix(rec.prefix);
+      if (!id || !prefix || seenSectionIds.has(id)) continue;
+      const rawLabel = typeof rec.label === "string" ? rec.label.trim().slice(0, 40) : "";
+      const label = rawLabel || id.charAt(0).toUpperCase() + id.slice(1);
+      seenSectionIds.add(id);
+      sections.push({
+        id,
+        label,
+        prefix,
+        ...(rec.isArticle === true ? { isArticle: true } : {}),
+      });
+    }
+  }
+
+  const articlePrefixes: string[] = [];
+  const seenPrefixes = new Set<string>();
+  if (Array.isArray(obj.articlePrefixes)) {
+    for (const rawPrefix of obj.articlePrefixes) {
+      if (articlePrefixes.length >= MAX_ARTICLE_PREFIXES) break;
+      const prefix = normalizePathPrefix(rawPrefix);
+      if (!prefix || seenPrefixes.has(prefix)) continue;
+      seenPrefixes.add(prefix);
+      articlePrefixes.push(prefix);
+    }
+  }
+
+  return { readingWpm, sections, articlePrefixes };
+}
+
+export function normalizeSectionFilter(
+  raw: string | undefined,
+  sections: SiteSectionConfig[] = []
+): string {
+  if (!raw || sections.length === 0) return "all";
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned || cleaned === "all") return "all";
+  if (cleaned === "other") return "other";
+  if (sections.some((sec) => sec.id === cleaned)) return cleaned;
+  return "all";
+}
+
+export function getSiteSectionOptions(
+  sections: SiteSectionConfig[]
+): Array<{ value: string; label: string }> {
+  if (sections.length === 0) return [];
+  return [
+    { value: "all", label: "All" },
+    ...sections.map((sec) => ({ value: sec.id, label: sec.label })),
+    { value: "other", label: "Other" },
+  ];
+}
+
+export function getArticlePrefixes(config: SiteConfig): string[] {
+  const combined: string[] = [];
+  const seen = new Set<string>();
+  for (const prefix of config.articlePrefixes) {
+    if (!seen.has(prefix)) {
+      seen.add(prefix);
+      combined.push(prefix);
+    }
+  }
+  for (const sec of config.sections) {
+    if (sec.isArticle && !seen.has(sec.prefix)) {
+      seen.add(sec.prefix);
+      combined.push(sec.prefix);
+    }
+  }
+  return combined;
+}
+
+export function matchesPathPrefix(path: string, prefix: string): boolean {
+  if (prefix === "/") return path === "/";
+  return path === prefix || path.startsWith(`${prefix}/`);
+}
+
+export function isArticlePath(path: string, config: SiteConfig): boolean {
+  const prefixes = getArticlePrefixes(config);
+  return prefixes.some((prefix) => matchesPathPrefix(path, prefix));
+}
+
+export function escapeSqlLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
+function buildSinglePrefixSql(
+  pathPrefix: string,
+  params: unknown[],
+  col: string
+): string {
+  if (pathPrefix === "/") {
+    params.push("/");
+    return `${col} = $${params.length}`;
+  }
+  params.push(pathPrefix);
+  const exactIdx = params.length;
+  params.push(`${escapeSqlLike(pathPrefix)}/%`);
+  const likeIdx = params.length;
+  return `(${col} = $${exactIdx} OR ${col} LIKE $${likeIdx} ESCAPE '\\')`;
+}
+
+export function buildSectionFilterSql(
+  sectionId: string,
+  sections: SiteSectionConfig[],
+  params: unknown[],
+  prefix = ""
+): string {
+  const normalized = normalizeSectionFilter(sectionId, sections);
+  if (normalized === "all") return "";
+
+  const col = `${prefix}path`;
+  if (normalized === "other") {
+    const clauses = sections.map((sec) => buildSinglePrefixSql(sec.prefix, params, col));
+    return `AND NOT (${clauses.join(" OR ")})`;
+  }
+
+  const target = sections.find((sec) => sec.id === normalized);
+  if (!target) return "";
+  return `AND ${buildSinglePrefixSql(target.prefix, params, col)}`;
+}
+
+export function buildArticlePredicateSql(
+  config: SiteConfig,
+  params: unknown[],
+  prefix = ""
+): string {
+  const col = `${prefix}path`;
+  const clauses: string[] = [`(${prefix}words IS NOT NULL AND ${prefix}words > 0)`];
+  for (const pathPrefix of getArticlePrefixes(config)) {
+    clauses.push(buildSinglePrefixSql(pathPrefix, params, col));
+  }
+  return `(${clauses.join(" OR ")})`;
+}

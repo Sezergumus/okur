@@ -1,0 +1,114 @@
+# Okur Analytics
+
+Privacy-friendly reading analytics for technical blogs: not only how many opened a post, but who actually read it, who skimmed, and where readers slowed down.
+
+Okur Analytics is the sister product of [Koru Uptime](https://github.com/Sezergumus/koru-uptime): **Koru guards, Okur reads.**
+
+## Architecture
+
+```text
+visitor browser                           collector (Vercel / Node, analytics.example.com)   PostgreSQL
+okur.js (< 3 KB gzip)  --sendBeacon-->    POST /api/e                                  -->   sites, pageviews,
+pageview, engagement, custom events       origin check, bot filter, UA parse,                events, salts
+                                          country header, daily visitor hash                       |
+                                                                                                   v
+                                          /dashboard (local only, read-only role)      <-----------+
+```
+
+- `packages/tracker` (`okur`, MIT): zero-dependency browser tracker bundled with esbuild into a single IIFE under 3 KB gzip. Tracks pageviews, page/article `<h1>` titles, client-side SPA navigation, engaged time (visible tab + activity within 15 s), article & section word counts, scroll depth, end sentinel, section dwell along the 40% reading line, custom events (`window.okur.track`), and `?notrack=1` / `?notrack=0` opt-out.
+- `apps/collector` (`@okur/collector`, AGPL-3.0-only): Next.js App Router collector exposing:
+  - `POST /api/e`: strict origin allowlist per site, 16 KB size limit, bot filtering (`isbot`, Unlicense), own UA parser, `x-vercel-ip-country` country lookup, UTC daily salted SHA-256 visitor hash (IP is never stored), and monotonic engagement capping against elapsed time.
+  - `GET /okur.js`: serves the built tracker bundle with ETag and cache headers.
+  - `GET /api/health`: lightweight health check endpoint.
+  - `/dashboard`, `/dashboard/articles`, `/dashboard/article`, `/dashboard/visitors`, `/dashboard/visitor`: editorial reading panel (`OKUR_DASHBOARD=1` and `VERCEL_ENV !== 'production'`, otherwise 404) reading exclusively through `DATABASE_READONLY_URL`, with `24h`/`7d`/`30d`/`90d` windows, per-site section filters and reading WPM thresholds, live active-reader count, click-to-filter cross-filtering, custom event property breakdowns, `Cmd+K` command palette, and CSV/JSON export.
+
+All PostgreSQL access is isolated inside `apps/collector/src/db/` using standard SQL and plain migrations in `apps/collector/migrations/`.
+
+## Licensing
+
+This repository uses a split license model (see root [LICENSE](./LICENSE)):
+
+- `packages/tracker/`: **MIT** ([packages/tracker/LICENSE](./packages/tracker/LICENSE))
+- `apps/collector/` and everything else: **AGPL-3.0-only** ([apps/collector/LICENSE](./apps/collector/LICENSE))
+
+Every source file includes an `SPDX-License-Identifier` header.
+
+## Local Development
+
+Requirements: Node 24+, pnpm 9+, Docker (or any PostgreSQL 16+ database such as a Neon dev branch).
+
+```bash
+# 1. Install workspace dependencies
+pnpm install
+
+# 2. Start local Postgres 16 (automatically creates okur_writer and okur_reader roles)
+docker compose up -d
+
+# 3. Configure environment variables
+cp .env.example apps/collector/.env.local
+
+# 4. Run plain SQL migrations (creates tables and indexes; starts with an empty sites table)
+pnpm db:migrate
+
+# 5. Optional: seed realistic local demo traffic for example.com
+pnpm db:seed-demo
+
+# 6. Build the tracker and start the local collector + dashboard
+pnpm dev
+```
+
+Open `http://localhost:3000/dashboard` to view the local Paper & Ink editorial panel (or switch to Night Reading mode in the sidebar).
+
+## Configuring a Site
+
+Fresh migrations start with an empty `sites` table. Add a site directly in PostgreSQL (multi-site UI and CLI onboarding are next on the roadmap):
+
+```sql
+INSERT INTO sites (id, name, domains, config)
+VALUES (
+  'my-blog',
+  'My Technical Blog',
+  ARRAY['example.com', 'www.example.com'],
+  '{
+    "readingWpm": 230,
+    "sections": [
+      { "id": "blog", "label": "Blog", "prefix": "/blog", "isArticle": true },
+      { "id": "guides", "label": "Guides", "prefix": "/guides" }
+    ]
+  }'::jsonb
+);
+```
+
+- `readingWpm` (default `230`, range `80..600`): reading speed used to compute read vs. skim thresholds at query time.
+- `sections` (optional): path prefixes shown as segmented section filters in Overview, Visitors, and `Cmd+K`. Leave empty to hide the section switcher.
+- `articlePrefixes` / `sections[].isArticle` (optional): any page with `data-okur-article` (`words > 0`) automatically appears under **Articles**; prefixes can optionally include paths even before word counts are recorded.
+
+## Verification
+
+```bash
+# Build tracker (fails if gzip >= 3072 B) and Next.js collector
+pnpm build
+
+# Typecheck all workspace packages
+pnpm typecheck
+
+# Run unit tests (tracker + collector UA parser, validation, site config, reading, hash, guard)
+pnpm test
+
+# Run Postgres end-to-end tests (requires DATABASE_URL and optionally DATABASE_READONLY_URL)
+pnpm test:e2e
+```
+
+## Production Deployment (Vercel + Neon)
+
+1. Provision a PostgreSQL database (for example, Neon Postgres in Frankfurt `eu-central-1` via Vercel Marketplace).
+2. Deploy `apps/collector` as its own Vercel project (region `fra1` is pinned in `apps/collector/vercel.json`) and attach your collector subdomain (e.g. `analytics.example.com`).
+3. Set `DATABASE_URL` in Vercel production environment variables. Do **not** set `OKUR_DASHBOARD=1` in production (the guard also blocks `/dashboard` whenever `VERCEL_ENV=production`).
+4. Run `pnpm db:migrate` against your production database and insert your site row into `sites`.
+5. For local dashboard access against production data, create a read-only Postgres role (`okur_reader`) with `SELECT` privileges on `sites`, `pageviews`, and `events` only (never `salts`), and point your local `DATABASE_READONLY_URL` to it.
+6. Take a monthly `pg_dump` backup outside this repository:
+   ```bash
+   pg_dump "$DATABASE_URL" --format=custom --file="okur-backup-$(date +%Y-%m).dump"
+   ```
+
+See [docs/integration.md](./docs/integration.md) for drop-in snippets (Next.js App Router, Astro, plain HTML, article markup, custom events, and `/privacy` copy).

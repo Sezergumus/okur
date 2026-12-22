@@ -1,0 +1,21 @@
+Okur Analytics Licensing
+
+Copyright (c) 2026 Sezer Gumus
+
+This repository uses a split license model by directory:
+
+1. Client tracker (`packages/tracker/`):
+   Licensed under the MIT License.
+   See `packages/tracker/LICENSE` for the full license text.
+   Source files in this directory carry `SPDX-License-Identifier: MIT`.
+
+2. Collector, database migrations, local dashboard, and all other files
+   (`apps/collector/`, `docker/`, `docs/`, and root tooling):
+   Licensed under the GNU Affero General Public License v3.0 only
+   (`AGPL-3.0-only`).
+   See `apps/collector/LICENSE` for the full license text.
+   Source files outside `packages/tracker/` carry
+   `SPDX-License-Identifier: AGPL-3.0-only`.
+
+Each package declares its own `"license"` field in `package.json` and includes
+its own `LICENSE` file.

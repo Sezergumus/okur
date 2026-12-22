@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+"use client";
+
+import { BookOpen, LayoutGrid, Lock, Search, Users } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { DashboardSite } from "@/db/dashboard";
+import { MascotStamp } from "./MascotStamp";
+import { SiteSelect } from "./SiteSelect";
+import { ThemeToggle } from "./ThemeToggle";
+
+const NAV = [
+  { href: "/dashboard", label: "Overview", icon: LayoutGrid, match: ["/dashboard"] },
+  {
+    href: "/dashboard/articles",
+    label: "Articles",
+    icon: BookOpen,
+    match: ["/dashboard/articles", "/dashboard/article"],
+  },
+  {
+    href: "/dashboard/visitors",
+    label: "Visitors",
+    icon: Users,
+    match: ["/dashboard/visitors", "/dashboard/visitor"],
+  },
+] as const;
+
+export function Sidebar({ sites }: { sites: DashboardSite[] }) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const router = useRouter();
+
+  const siteId = params.get("site") ?? sites[0]?.id ?? "";
+  const days = params.get("days");
+  const section = params.get("section");
+
+  const query = (extra: Record<string, string> = {}) => {
+    const q = new URLSearchParams();
+    if (siteId) q.set("site", siteId);
+    if (days) q.set("days", days);
+    if (section) q.set("section", section);
+    for (const [k, v] of Object.entries(extra)) q.set(k, v);
+    const s = q.toString();
+    return s ? `?${s}` : "";
+  };
+
+  return (
+    <aside className="okur-sidebar">
+      <div className="okur-side-brand">
+        <Link href={`/dashboard${query()}`} className="okur-brand-link">
+          <MascotStamp size={28} className="okur-brand-stamp" />
+          <span className="okur-wordmark">
+            <span className="okur-wordmark-mark">Okur</span>
+          </span>
+        </Link>
+      </div>
+
+      <div className="okur-side-site">
+        {sites.length > 0 && (
+          <SiteSelect
+            sites={sites}
+            value={siteId}
+            onChange={(next) => {
+              const q = new URLSearchParams();
+              q.set("site", next);
+              if (days) q.set("days", days);
+              router.push(`/dashboard?${q.toString()}`);
+            }}
+          />
+        )}
+        <button
+          type="button"
+          className="okur-cmdk-trigger"
+          onClick={() => window.dispatchEvent(new CustomEvent("okur:open-palette"))}
+          aria-label="Open command palette"
+        >
+          <Search size={14} aria-hidden="true" />
+          <span>Jump or filter…</span>
+          <kbd className="okur-kbd">⌘K</kbd>
+        </button>
+      </div>
+
+      <nav className="okur-side-nav" aria-label="Dashboard">
+        {NAV.map((item) => {
+          const active = (item.match as readonly string[]).includes(pathname);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={`${item.href}${query()}`}
+              className="okur-side-link"
+              aria-current={active ? "page" : undefined}
+            >
+              <Icon size={16} aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="okur-side-foot">
+        <ThemeToggle />
+        <p className="okur-side-note">
+          <Lock size={12} aria-hidden="true" />
+          Local, read-only
+        </p>
+        <p className="okur-side-note okur-side-motto">Koru guards, Okur reads.</p>
+      </div>
+    </aside>
+  );
+}

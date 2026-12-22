@@ -1,0 +1,25 @@
+{
+  "name": "okur",
+  "version": "0.1.0",
+  "description": "Privacy-friendly reading analytics tracker for Okur Analytics.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": "./dist/okur.js"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "happy-dom": "^17.4.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.0"
+  }
+}

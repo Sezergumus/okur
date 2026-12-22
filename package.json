@@ -1,0 +1,22 @@
+{
+  "name": "okur-analytics",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Privacy-friendly reading analytics for technical blogs.",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter okur build && pnpm --filter @okur/collector build",
+    "build:tracker": "pnpm --filter okur build",
+    "build:collector": "pnpm --filter @okur/collector build",
+    "dev": "pnpm --filter okur build && pnpm --filter @okur/collector dev",
+    "test": "pnpm --filter okur test && pnpm --filter @okur/collector test",
+    "test:e2e": "pnpm --filter @okur/collector test:e2e",
+    "typecheck": "pnpm --filter okur typecheck && pnpm --filter @okur/collector typecheck",
+    "db:migrate": "pnpm --filter @okur/collector db:migrate",
+    "db:seed-demo": "pnpm --filter @okur/collector db:seed-demo"
+  }
+}
