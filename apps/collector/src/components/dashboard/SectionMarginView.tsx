@@ -142,12 +142,15 @@ export function SectionMarginView({ sections }: SectionMarginViewProps) {
             <div className="okur-margin-gutter">
               <div className="okur-dwell-track" aria-hidden="true">
                 {p75Pct > barPct && (
-                  <div className="okur-dwell-p75" style={{ width: `${p75Pct}%` }} />
+                  <div
+                    className="okur-dwell-p75"
+                    style={{ transform: `scaleX(${(p75Pct / 100).toFixed(4)})` }}
+                  />
                 )}
                 <div
                   className="okur-dwell-bar"
                   style={{
-                    width: `${barPct}%`,
+                    transform: `scaleX(${(barPct / 100).toFixed(4)})`,
                     opacity: curVal > 0 ? 1 : 0.25,
                   }}
                 />

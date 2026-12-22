@@ -166,6 +166,7 @@ export function DailyTrafficChart({
               onMouseLeave={() => setActiveIdx(null)}
               style={{
                 display: "block",
+                touchAction: "pan-y",
                 opacity: measured ? 1 : 0,
                 transition: "opacity 120ms ease",
               }}
@@ -265,7 +266,8 @@ export function DailyTrafficChart({
                   width={slotW}
                   height={plotH}
                   fill="transparent"
-                  onMouseEnter={() => setActiveIdx(i)}
+                  onPointerEnter={() => setActiveIdx(i)}
+                  onPointerDown={() => setActiveIdx((prev) => (prev === i ? null : i))}
                 />
               ))}
             </svg>
@@ -275,9 +277,9 @@ export function DailyTrafficChart({
                 className="okur-chart-tooltip"
                 data-align={tooltipAlignRight ? "right" : "left"}
                 style={{
-                  left: tooltipAlignRight
-                    ? `${Math.max(padLeft, activeX - 12)}px`
-                    : `${Math.min(width - 16, activeX + 12)}px`,
+                  transform: tooltipAlignRight
+                    ? `translate3d(${Math.round(Math.max(padLeft, activeX - 12))}px, 0, 0) translateX(-100%)`
+                    : `translate3d(${Math.round(Math.min(width - 16, activeX + 12))}px, 0, 0)`,
                 }}
                 aria-hidden="true"
               >

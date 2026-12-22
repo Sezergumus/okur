@@ -31,6 +31,7 @@ export function EmptyMascot({ title, children, size = "md" }: EmptyMascotProps) 
             alt=""
             width={px}
             height={px}
+            loading="lazy"
             decoding="async"
           />
         </picture>
@@ -41,6 +42,7 @@ export function EmptyMascot({ title, children, size = "md" }: EmptyMascotProps) 
             alt=""
             width={px}
             height={px}
+            loading="lazy"
             decoding="async"
           />
         </picture>
