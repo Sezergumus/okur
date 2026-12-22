@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CommandPalette } from "@/components/dashboard/CommandPalette";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { listDashboardSites, type DashboardSite } from "@/db/dashboard";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { requireDashboardPageAccess } from "@/lib/dashboard-session";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +12,7 @@ export default async function DashboardLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  if (!isDashboardEnabled()) {
-    notFound();
-  }
+  const dashboardMode = await requireDashboardPageAccess();
 
   // A failed connection is reported by the page itself (setup instructions).
   let sites: DashboardSite[] = [];
@@ -28,7 +25,7 @@ export default async function DashboardLayout({
   return (
     <div className="okur-app">
       <Suspense fallback={<aside className="okur-sidebar" />}>
-        <Sidebar sites={sites} />
+        <Sidebar sites={sites} mode={dashboardMode} />
       </Suspense>
       <Suspense fallback={null}>
         <CommandPalette sites={sites} />

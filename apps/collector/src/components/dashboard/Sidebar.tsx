@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import { BookOpen, Globe, LayoutGrid, Lock, Search, Users } from "lucide-react";
+import { BookOpen, Globe, LayoutGrid, Lock, LogOut, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { DashboardSite } from "@/db/dashboard";
+import type { DashboardMode } from "@/lib/dashboard-guard";
 import { MascotStamp } from "./MascotStamp";
 import { SiteSelect } from "./SiteSelect";
 import { ThemeToggle } from "./ThemeToggle";
@@ -31,10 +32,22 @@ const NAV = [
   },
 ] as const;
 
-export function Sidebar({ sites }: { sites: DashboardSite[] }) {
+export function Sidebar({
+  sites,
+  mode = "local",
+}: {
+  sites: DashboardSite[];
+  mode?: DashboardMode;
+}) {
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
+
+  const handleLogout = async () => {
+    await fetch("/api/dashboard/auth", { method: "DELETE" }).catch(() => {});
+    router.push("/login");
+    router.refresh();
+  };
 
   const siteId = params.get("site") ?? sites[0]?.id ?? "";
   const days = params.get("days");
@@ -106,10 +119,23 @@ export function Sidebar({ sites }: { sites: DashboardSite[] }) {
 
       <div className="okur-side-foot">
         <ThemeToggle />
-        <p className="okur-side-note">
-          <Lock size={12} aria-hidden="true" />
-          Local, read-only
-        </p>
+        <div className="okur-side-status-row">
+          <p className="okur-side-note">
+            <Lock size={12} aria-hidden="true" />
+            {mode === "protected" ? "Protected session" : "Local, read-only"}
+          </p>
+          {mode === "protected" && (
+            <button
+              type="button"
+              className="okur-side-logout"
+              onClick={handleLogout}
+              title="Sign out"
+            >
+              <LogOut size={12} aria-hidden="true" />
+              Sign out
+            </button>
+          )}
+        </div>
         <p className="okur-side-note okur-side-motto">Koru guards, Okur reads.</p>
       </div>
     </aside>

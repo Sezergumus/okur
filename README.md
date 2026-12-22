@@ -41,8 +41,8 @@ Requirements: Node 24+, pnpm 9+, Docker (or any PostgreSQL 16+ database such as 
 # 1. Install workspace dependencies
 pnpm install
 
-# 2. Start local Postgres 16 (automatically creates okur_writer and okur_reader roles)
-docker compose up -d
+# 2. Start local Postgres 16 only (automatically creates okur_writer and okur_reader roles)
+docker compose up -d postgres
 
 # 3. Configure environment variables
 cp .env.example apps/collector/.env.local
@@ -101,6 +101,38 @@ pnpm test
 # Run Postgres end-to-end tests (requires DATABASE_URL and optionally DATABASE_READONLY_URL)
 pnpm test:e2e
 ```
+
+## Self-Hosting with Docker Compose (Single Command)
+
+Run both PostgreSQL 16 and the Okur collector + password-protected dashboard with one command:
+
+```bash
+OKUR_DASHBOARD_PASSWORD="choose-a-strong-password" docker compose up -d --build
+```
+
+- On boot, [docker/entrypoint.sh](./docker/entrypoint.sh) runs pending SQL migrations automatically and upserts sites from `/app/okur.yml` if mounted.
+- Open `http://localhost:3000/login` to unlock the dashboard (signed `HttpOnly` session cookie).
+- Prebuilt multi-arch images (`linux/amd64`, `linux/arm64`) are published to `ghcr.io/sezergumus/okur` on release tags.
+
+### Dual Dashboard Modes & Public Shared Links
+
+- **Local-only mode:** `OKUR_DASHBOARD=1` (automatically blocked whenever `VERCEL_ENV=production`).
+- **Protected remote mode:** Set `OKUR_DASHBOARD_PASSWORD` to protect `/dashboard` and `/api/dashboard/*` behind `/login` on VPS, Docker, or production deployments.
+- **Optional public shared links:** Enable a per-site unguessable read-only link (`/share/<token>`) from `/dashboard/sites` to share high-level traffic and reading outcomes publicly without exposing visitor timelines.
+
+### Data Retention & Pruning
+
+Keep database size compact on Neon Free (1 GB) or small VPS disks:
+
+```bash
+# Preview records older than 365 days without deleting
+pnpm db:prune -- --days 365 --dry-run
+
+# Delete raw pageviews/events older than 365 days and stale salts
+pnpm db:prune -- --days 365
+```
+
+For scheduled pruning (e.g. Vercel Cron or host crontab), set `CRON_SECRET` and call `POST /api/cron/prune?days=365` with header `Authorization: Bearer <CRON_SECRET>`.
 
 ## Production Deployment (Vercel + Neon)
 

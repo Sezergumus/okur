@@ -35,6 +35,7 @@ export interface DashboardSite {
   name: string;
   domains: string[];
   config: SiteConfig;
+  shareToken: string | null;
 }
 
 interface SiteRow {
@@ -42,6 +43,7 @@ interface SiteRow {
   name: string;
   domains: string[];
   config: unknown;
+  share_token: string | null;
 }
 
 function mapSiteRow(row: SiteRow): DashboardSite {
@@ -50,6 +52,7 @@ function mapSiteRow(row: SiteRow): DashboardSite {
     name: row.name,
     domains: row.domains,
     config: parseSiteConfig(row.config),
+    shareToken: row.share_token ?? null,
   };
 }
 
@@ -314,7 +317,7 @@ function appendOverviewFilters(
 export async function listDashboardSites(): Promise<DashboardSite[]> {
   const pool = getReadOnlyPool();
   const res = await pool.query<SiteRow>(
-    "SELECT id, name, domains, config FROM sites ORDER BY created_at ASC"
+    "SELECT id, name, domains, config, share_token FROM sites ORDER BY created_at ASC"
   );
   return res.rows.map(mapSiteRow);
 }
@@ -1156,7 +1159,7 @@ export interface VisitorDetailData {
 
 async function getSite(siteId: string): Promise<DashboardSite | null> {
   const res = await getReadOnlyPool().query<SiteRow>(
-    "SELECT id, name, domains, config FROM sites WHERE id = $1",
+    "SELECT id, name, domains, config, share_token FROM sites WHERE id = $1",
     [siteId]
   );
   const row = res.rows[0];

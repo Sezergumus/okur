@@ -2,10 +2,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { closePools, getWritePool } from "./client";
+import { getWritePool } from "./client";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const migrationsDir = path.resolve(__dirname, "../../migrations");
+const currentDir =
+  typeof __dirname === "string" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+const migrationsDir = path.resolve(currentDir, "../../migrations");
 
 export async function runMigrations(): Promise<string[]> {
   const pool = getWritePool();
@@ -49,24 +50,4 @@ export async function runMigrations(): Promise<string[]> {
   }
 
   return appliedNow;
-}
-
-const isCli =
-  typeof process.argv[1] === "string" &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (isCli) {
-  runMigrations()
-    .then((applied) => {
-      if (applied.length === 0) {
-        console.log("Database schema is already up to date.");
-      } else {
-        console.log(`Applied migrations: ${applied.join(", ")}`);
-      }
-    })
-    .catch((err) => {
-      console.error("Migration failed:", err);
-      process.exitCode = 1;
-    })
-    .finally(() => closePools());
 }

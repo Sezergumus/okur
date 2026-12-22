@@ -9,8 +9,9 @@ import { runMigrations } from "@/db/migrate";
 import { syncSitesUpsertOnly } from "@/db/sites";
 import { parseOkurYaml } from "@/lib/okur-yaml";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, "../../../..");
+const currentDir =
+  typeof __dirname === "string" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(currentDir, "../../../..");
 
 function resolveConfigPath(argv: string[]): string | null {
   let explicit: string | undefined;

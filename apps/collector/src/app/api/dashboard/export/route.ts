@@ -9,7 +9,7 @@ import {
   normalizeOverviewFilters,
   normalizeSectionFilter,
 } from "@/db/dashboard";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { enforceDashboardApiAccess } from "@/lib/dashboard-session";
 import { visitorCode, visitorName } from "@/lib/visitor";
 
 export const runtime = "nodejs";
@@ -33,9 +33,8 @@ function toCsv(headers: string[], rows: Array<Array<unknown>>): string {
 }
 
 export async function GET(request: Request): Promise<NextResponse> {
-  if (!isDashboardEnabled()) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
-  }
+  const denied = await enforceDashboardApiAccess();
+  if (denied) return denied;
 
   const url = new URL(request.url);
   const sp = url.searchParams;

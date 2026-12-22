@@ -11,7 +11,8 @@ declare global {
   var __okurEnvLoaded: boolean | undefined;
 }
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const currentDir =
+  typeof __dirname === "string" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * Loads local .env files for CLI scripts (db:migrate, db:seed-demo, test:e2e)
@@ -23,7 +24,7 @@ export function loadLocalEnvFiles(): void {
   }
   globalThis.__okurEnvLoaded = true;
 
-  const collectorRoot = path.resolve(__dirname, "../..");
+  const collectorRoot = path.resolve(currentDir, "../..");
   const repoRoot = path.resolve(collectorRoot, "../..");
   const candidates = [
     path.join(collectorRoot, ".env.local"),

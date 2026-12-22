@@ -8,6 +8,7 @@ import {
   EyeOff,
   ExternalLink,
   Globe,
+  Link2,
   Plus,
   RefreshCw,
   Send,
@@ -102,6 +103,7 @@ export function SitesManager({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [verifying, setVerifying] = useState<"check" | "send_test" | null>(null);
   const [verifyResult, setVerifyResult] = useState<VerifyResponse | null>(null);
+  const [shareBusy, setShareBusy] = useState(false);
 
   useEffect(() => {
     if (!initialCollectorHost && typeof window !== "undefined") {
@@ -256,6 +258,35 @@ export function SitesManager({
       });
     } finally {
       setVerifying(null);
+    }
+  };
+
+  const handleShareAction = async (action: "rotate" | "revoke") => {
+    if (!selectedSite || !writable || shareBusy) return;
+    setShareBusy(true);
+    setFormError(null);
+    try {
+      const res = await fetch("/api/dashboard/sites/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: selectedSite.id, action }),
+      });
+      const data = (await res.json()) as { shareToken?: string | null; message?: string };
+      if (!res.ok) {
+        setFormError(data.message ?? "Could not update share link.");
+        return;
+      }
+      const nextToken = data.shareToken ?? null;
+      setSites((prev) =>
+        prev.map((item) =>
+          item.id === selectedSite.id ? { ...item, shareToken: nextToken } : item
+        )
+      );
+      router.refresh();
+    } catch {
+      setFormError("Network error updating share link.");
+    } finally {
+      setShareBusy(false);
     }
   };
 
@@ -603,6 +634,85 @@ export function SitesManager({
                     );
                   })}
                 </div>
+              )}
+            </div>
+
+            <div className="okur-setup-section">
+              <div className="okur-setup-head">
+                <h2 className="okur-block-title">4. Public shared link (optional)</h2>
+                {writable && !selectedSite.shareToken && (
+                  <button
+                    type="button"
+                    className="okur-btn okur-btn-compact"
+                    disabled={shareBusy}
+                    onClick={() => handleShareAction("rotate")}
+                  >
+                    <Link2 size={12} aria-hidden="true" />
+                    {shareBusy ? "Creating…" : "Enable public link"}
+                  </button>
+                )}
+              </div>
+              <p className="okur-field-help">
+                Share a strictly read-only summary (traffic, read rate, top pages, sources,
+                countries — never individual visitor timelines) via an unguessable URL.
+              </p>
+              {selectedSite.shareToken ? (
+                <div className="okur-optout-row">
+                  <span className="okur-mono okur-optout-url">
+                    {`${normalizedCollectorBase}/share/${selectedSite.shareToken}`}
+                  </span>
+                  <div className="okur-optout-actions">
+                    <a
+                      href={`/share/${encodeURIComponent(selectedSite.shareToken)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="okur-btn okur-btn-compact"
+                    >
+                      Open
+                      <ExternalLink size={11} aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      className="okur-btn okur-btn-compact"
+                      onClick={() =>
+                        copyText(
+                          "share-url",
+                          `${normalizedCollectorBase}/share/${selectedSite.shareToken}`
+                        )
+                      }
+                    >
+                      {copiedKey === "share-url" ? (
+                        <Check size={12} aria-hidden="true" />
+                      ) : (
+                        <Copy size={12} aria-hidden="true" />
+                      )}
+                    </button>
+                    {writable && (
+                      <>
+                        <button
+                          type="button"
+                          className="okur-btn okur-btn-compact"
+                          disabled={shareBusy}
+                          onClick={() => handleShareAction("rotate")}
+                        >
+                          Rotate
+                        </button>
+                        <button
+                          type="button"
+                          className="okur-btn okur-btn-compact"
+                          disabled={shareBusy}
+                          onClick={() => handleShareAction("revoke")}
+                        >
+                          Revoke
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="okur-muted" style={{ fontSize: "0.84rem", margin: 0 }}>
+                  Public sharing is currently disabled for this site.
+                </p>
               )}
             </div>
           </div>

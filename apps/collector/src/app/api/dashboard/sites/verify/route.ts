@@ -5,7 +5,7 @@ import { POST as ingestPost } from "@/app/api/e/route";
 import { getReadOnlyPool, getWritePool } from "@/db/client";
 import { findSiteById } from "@/db/ingest";
 import { getSiteLiveStatus, hasWriteDatabase } from "@/db/sites";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { enforceDashboardApiAccess } from "@/lib/dashboard-session";
 import { isLocalhostHost, SITE_ID_RE } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -24,9 +24,8 @@ function buildProbeOrigin(domains: readonly string[]): string | null {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  if (!isDashboardEnabled()) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
-  }
+  const denied = await enforceDashboardApiAccess();
+  if (denied) return denied;
 
   let body: unknown;
   try {

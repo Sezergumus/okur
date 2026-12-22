@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Site management write operations and live ingestion verification helpers.
+// Site management write operations, public share tokens, and live verification helpers.
+import crypto from "node:crypto";
 import { parseSiteConfig, type ValidatedSiteInput } from "@/lib/site-config";
 import { getReadOnlyPool, getWritePool, loadLocalEnvFiles } from "./client";
 import type { DashboardSite } from "./dashboard";
@@ -14,6 +15,7 @@ interface SiteDbRow {
   name: string;
   domains: string[];
   config: unknown;
+  share_token: string | null;
 }
 
 function toDashboardSite(row: SiteDbRow): DashboardSite {
@@ -22,6 +24,7 @@ function toDashboardSite(row: SiteDbRow): DashboardSite {
     name: row.name,
     domains: row.domains,
     config: parseSiteConfig(row.config),
+    shareToken: row.share_token ?? null,
   };
 }
 
@@ -29,7 +32,7 @@ export async function listSitesAnyPool(): Promise<DashboardSite[]> {
   loadLocalEnvFiles();
   const pool = process.env.DATABASE_READONLY_URL ? getReadOnlyPool() : getWritePool();
   const res = await pool.query<SiteDbRow>(
-    "SELECT id, name, domains, config FROM sites ORDER BY created_at ASC"
+    "SELECT id, name, domains, config, share_token FROM sites ORDER BY created_at ASC"
   );
   return res.rows.map(toDashboardSite);
 }
@@ -50,7 +53,7 @@ export async function upsertSite(
        SET name = EXCLUDED.name,
            domains = EXCLUDED.domains,
            config = EXCLUDED.config
-     RETURNING id, name, domains, config`,
+     RETURNING id, name, domains, config, share_token`,
     [input.id, input.name, input.domains, JSON.stringify(input.config)]
   );
 
@@ -74,7 +77,7 @@ export async function syncSitesUpsertOnly(
 ): Promise<SiteSyncReport> {
   const pool = getWritePool();
   const existingRes = await pool.query<SiteDbRow>(
-    "SELECT id, name, domains, config FROM sites ORDER BY created_at ASC"
+    "SELECT id, name, domains, config, share_token FROM sites ORDER BY created_at ASC"
   );
   const existingMap = new Map<string, DashboardSite>();
   for (const row of existingRes.rows) {
@@ -164,4 +167,37 @@ export async function getSiteLiveStatus(siteId: string): Promise<LiveHitStatus> 
         }
       : null,
   };
+}
+
+const SHARE_TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
+
+export function generateShareToken(): string {
+  return crypto.randomBytes(24).toString("base64url");
+}
+
+export async function rotateSiteShareToken(siteId: string): Promise<string | null> {
+  const pool = getWritePool();
+  const token = generateShareToken();
+  const res = await pool.query<{ share_token: string }>(
+    "UPDATE sites SET share_token = $2 WHERE id = $1 RETURNING share_token",
+    [siteId, token]
+  );
+  return res.rows[0]?.share_token ?? null;
+}
+
+export async function revokeSiteShareToken(siteId: string): Promise<boolean> {
+  const pool = getWritePool();
+  const res = await pool.query("UPDATE sites SET share_token = NULL WHERE id = $1", [siteId]);
+  return (res.rowCount ?? 0) > 0;
+}
+
+export async function findSiteByShareToken(token: string): Promise<DashboardSite | null> {
+  if (!SHARE_TOKEN_RE.test(token)) return null;
+  const pool = getReadOnlyPool();
+  const res = await pool.query<SiteDbRow>(
+    "SELECT id, name, domains, config, share_token FROM sites WHERE share_token = $1",
+    [token]
+  );
+  const row = res.rows[0];
+  return row ? toDashboardSite(row) : null;
 }

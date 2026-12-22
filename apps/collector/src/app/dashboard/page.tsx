@@ -28,7 +28,7 @@ import {
   type OverviewFilters,
   type PathSectionFilter,
 } from "@/db/dashboard";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { requireDashboardPageAccess } from "@/lib/dashboard-session";
 import { countryName, firstParam } from "@/lib/format";
 import { formatDuration } from "@/lib/reading";
 
@@ -107,9 +107,7 @@ function buildOverviewHref(
 }
 
 export default async function DashboardOverviewPage({ searchParams }: OverviewPageProps) {
-  if (!isDashboardEnabled()) {
-    notFound();
-  }
+  await requireDashboardPageAccess();
 
   const params = await searchParams;
   const requestedSite = firstParam(params.site);

@@ -10,7 +10,7 @@ import { ReadSkimBar } from "@/components/dashboard/ReadSkimBar";
 import { SectionMarginView } from "@/components/dashboard/SectionMarginView";
 import { TabbedPanel } from "@/components/dashboard/TabbedPanel";
 import { clampDays, getArticleDetail, listDashboardSites } from "@/db/dashboard";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { requireDashboardPageAccess } from "@/lib/dashboard-session";
 import { firstParam } from "@/lib/format";
 import { formatDuration } from "@/lib/reading";
 
@@ -23,9 +23,7 @@ interface ArticleDetailPageProps {
 export default async function DashboardArticleDetailPage({
   searchParams,
 }: ArticleDetailPageProps) {
-  if (!isDashboardEnabled()) {
-    notFound();
-  }
+  await requireDashboardPageAccess();
 
   const params = await searchParams;
   const requestedSite = firstParam(params.site);

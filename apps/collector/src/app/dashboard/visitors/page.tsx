@@ -18,7 +18,7 @@ import {
   listDashboardSites,
   normalizeSectionFilter,
 } from "@/db/dashboard";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { requireDashboardPageAccess } from "@/lib/dashboard-session";
 import { countryName, firstParam, formatDay, formatTime } from "@/lib/format";
 import { formatDuration } from "@/lib/reading";
 import { visitorCode, visitorName } from "@/lib/visitor";
@@ -30,9 +30,7 @@ interface VisitorsPageProps {
 }
 
 export default async function DashboardVisitorsPage({ searchParams }: VisitorsPageProps) {
-  if (!isDashboardEnabled()) {
-    notFound();
-  }
+  await requireDashboardPageAccess();
 
   const params = await searchParams;
   const requestedSite = firstParam(params.site);

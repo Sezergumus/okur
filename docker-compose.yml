@@ -1,22 +1,54 @@
+# Okur Analytics — single-command self-hosting stack (collector + Postgres 16)
+#
+# Full self-hosted stack:
+#   OKUR_DASHBOARD_PASSWORD="choose-a-strong-password" docker compose up -d --build
+#
+# Local development (Postgres only):
+#   docker compose up -d postgres
+
 services:
   postgres:
     image: postgres:16-alpine
     container_name: okur-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: okur_writer
-      POSTGRES_PASSWORD: okur_dev_password
-      POSTGRES_DB: okur
+      POSTGRES_USER: ${POSTGRES_USER:-okur_writer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-okur_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-okur}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - okur_pgdata:/var/lib/postgresql/data
       - ./docker/init-readonly-role.sql:/docker-entrypoint-initdb.d/01-readonly-role.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U okur_writer -d okur"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-okur_writer} -d ${POSTGRES_DB:-okur}"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  collector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: okur-collector
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${OKUR_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-okur_writer}:${POSTGRES_PASSWORD:-okur_dev_password}@postgres:5432/${POSTGRES_DB:-okur}
+      DATABASE_READONLY_URL: postgres://okur_reader:okur_reader_password@postgres:5432/${POSTGRES_DB:-okur}
+      OKUR_DASHBOARD_PASSWORD: ${OKUR_DASHBOARD_PASSWORD:-}
+      OKUR_SESSION_SECRET: ${OKUR_SESSION_SECRET:-}
+      OKUR_COLLECTOR_HOST: ${OKUR_COLLECTOR_HOST:-localhost:3000}
+      OKUR_RETENTION_DAYS: ${OKUR_RETENTION_DAYS:-365}
+      CRON_SECRET: ${CRON_SECRET:-}
+      ALLOW_LOCALHOST_ORIGIN: ${ALLOW_LOCALHOST_ORIGIN:-0}
+    # Optional: mount a declarative okur.yml to upsert sites automatically on boot:
+    # volumes:
+    #   - ./okur.yml:/app/okur.yml:ro
 
 volumes:
   okur_pgdata:

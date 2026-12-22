@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PageToolbar } from "@/components/dashboard/PageToolbar";
 import { PagesTable } from "@/components/dashboard/PagesTable";
 import { clampDays, getArticlesList, listDashboardSites } from "@/db/dashboard";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { requireDashboardPageAccess } from "@/lib/dashboard-session";
 import { firstParam } from "@/lib/format";
 import { READ_FRACTION } from "@/lib/reading";
 
@@ -14,9 +14,7 @@ interface ArticlesPageProps {
 }
 
 export default async function DashboardArticlesPage({ searchParams }: ArticlesPageProps) {
-  if (!isDashboardEnabled()) {
-    notFound();
-  }
+  await requireDashboardPageAccess();
 
   const params = await searchParams;
   const requestedSite = firstParam(params.site);

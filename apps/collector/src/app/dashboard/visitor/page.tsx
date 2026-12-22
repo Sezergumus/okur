@@ -19,7 +19,7 @@ import {
   type VisitorEvent,
   type VisitorPageview,
 } from "@/db/dashboard";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { requireDashboardPageAccess } from "@/lib/dashboard-session";
 import { countryName, firstParam, formatLongDay, formatTime } from "@/lib/format";
 import { formatDuration } from "@/lib/reading";
 import { DIRECT_SOURCE } from "@/lib/sources";
@@ -81,9 +81,7 @@ function formatGap(ms: number): string {
 }
 
 export default async function DashboardVisitorPage({ searchParams }: VisitorPageProps) {
-  if (!isDashboardEnabled()) {
-    notFound();
-  }
+  await requireDashboardPageAccess();
 
   const params = await searchParams;
   const requestedSite = firstParam(params.site);

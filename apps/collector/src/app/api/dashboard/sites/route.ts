@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { NextResponse } from "next/server";
 import { hasWriteDatabase, listSitesAnyPool, upsertSite } from "@/db/sites";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { enforceDashboardApiAccess } from "@/lib/dashboard-session";
 import { validateSiteInput } from "@/lib/site-config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<NextResponse> {
-  if (!isDashboardEnabled()) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
-  }
+  const denied = await enforceDashboardApiAccess();
+  if (denied) return denied;
 
   try {
     const sites = await listSitesAnyPool();
@@ -32,9 +31,8 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  if (!isDashboardEnabled()) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
-  }
+  const denied = await enforceDashboardApiAccess();
+  if (denied) return denied;
 
   if (!hasWriteDatabase()) {
     return NextResponse.json(

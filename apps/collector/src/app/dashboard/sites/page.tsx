@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { notFound } from "next/navigation";
 import { EmptyMascot } from "@/components/dashboard/EmptyMascot";
 import { PageToolbar } from "@/components/dashboard/PageToolbar";
 import { SitesManager } from "@/components/dashboard/SitesManager";
 import { hasWriteDatabase, listSitesAnyPool } from "@/db/sites";
-import { isDashboardEnabled } from "@/lib/dashboard-guard";
+import { requireDashboardPageAccess } from "@/lib/dashboard-session";
 import { isLocalhostOriginEnvEnabled } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardSitesPage() {
-  if (!isDashboardEnabled()) {
-    notFound();
-  }
+  await requireDashboardPageAccess();
 
   let sites;
   try {
