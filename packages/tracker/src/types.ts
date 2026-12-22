@@ -51,6 +51,23 @@ export interface OkurInstance {
   destroy: () => void;
 }
 
+export interface InitOptions {
+  /** Site ID registered in Okur Analytics (overrides script data-site). */
+  site?: string;
+  /** Collector ingestion URL, e.g. "https://analytics.example.com/api/e" (overrides data-endpoint). */
+  endpoint?: string;
+  /** Skip tracking when Do Not Track or Global Privacy Control is enabled (overrides data-respect-dnt). */
+  respectDnt?: boolean;
+  /** Log payloads and lifecycle events to browser console (also enabled via ?okur_debug=1). */
+  debug?: boolean;
+  /** Advanced/testing overrides. */
+  win?: Window;
+  doc?: Document;
+  scriptEl?: Element | null;
+  now?: () => number;
+  spaScanDelayMs?: number;
+}
+
 declare global {
   interface Window {
     okur?: OkurPublicApi;

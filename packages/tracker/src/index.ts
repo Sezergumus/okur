@@ -1,4 +1,13 @@
 // SPDX-License-Identifier: MIT
-import { initOkur } from "./core";
-
-initOkur();
+export { destroy, flush, initOkur, track } from "./core";
+export type {
+  CustomEventPayload,
+  EngagementPayload,
+  EventProps,
+  InitOptions,
+  OkurInstance,
+  OkurPayload,
+  OkurPublicApi,
+  PageviewPayload,
+  SectionTuple,
+} from "./types";

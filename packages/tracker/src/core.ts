@@ -3,6 +3,7 @@ import type {
   CustomEventPayload,
   EngagementPayload,
   EventProps,
+  InitOptions,
   OkurInstance,
   OkurPayload,
   OkurPublicApi,
@@ -24,6 +25,8 @@ interface TrackedSection {
   words?: number;
   ms: number;
 }
+
+let activeInstance: OkurInstance | null = null;
 
 function createUuid(win: Window): string {
   const c = win.crypto;
@@ -90,6 +93,17 @@ function sanitizeProps(raw?: Record<string, unknown>): EventProps | undefined {
   return count > 0 ? out : undefined;
 }
 
+function isTruthyAttr(el: Element | null | undefined, name: string): boolean {
+  const val = el?.getAttribute(name);
+  return val === "true" || val === "1" || val === "";
+}
+
+function isDntOrGpcEnabled(win: Window): boolean {
+  const nav = win.navigator as Navigator & { globalPrivacyControl?: boolean };
+  const winDnt = (win as Window & { doNotTrack?: string }).doNotTrack;
+  return nav?.doNotTrack === "1" || winDnt === "1" || nav?.globalPrivacyControl === true;
+}
+
 function countWords(el: Element): number {
   const attr = el.getAttribute("data-okur-words");
   if (attr) {
@@ -98,7 +112,13 @@ function countWords(el: Element): number {
       return parsed;
     }
   }
-  const text = (el.textContent || "").trim();
+  let target: Element = el;
+  if (el.querySelector("[data-okur-ignore]")) {
+    const clone = el.cloneNode(true) as Element;
+    clone.querySelectorAll("[data-okur-ignore]").forEach((node) => node.remove());
+    target = clone;
+  }
+  const text = (target.textContent || "").trim();
   if (!text) return 0;
   return text.split(/\s+/).length;
 }
@@ -111,6 +131,9 @@ function findSections(article: Element): TrackedSection[] {
   const seen = new Set<string>();
   const sections: TrackedSection[] = [];
   for (const el of nodes) {
+    if (el.hasAttribute("data-okur-ignore") || el.closest("[data-okur-ignore]")) {
+      continue;
+    }
     const heading = el.querySelector("h1,h2,h3,h4,h5,h6");
     const rawId =
       (heading && heading.getAttribute("id")) ||
@@ -120,7 +143,9 @@ function findSections(article: Element): TrackedSection[] {
     const id = rawId.trim();
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    const title = heading ? (heading.textContent || "").trim().replace(/\s+/g, " ").slice(0, MAX_TITLE_LENGTH) : "";
+    const title = heading
+      ? (heading.textContent || "").trim().replace(/\s+/g, " ").slice(0, MAX_TITLE_LENGTH)
+      : "";
     const secWords = countWords(el);
     sections.push({
       el,
@@ -140,28 +165,25 @@ function readPageTitle(doc: Document, article: Element | null): string | undefin
   return clean || undefined;
 }
 
-export interface InitOptions {
-  win?: Window;
-  doc?: Document;
-  scriptEl?: Element | null;
-  now?: () => number;
-  spaScanDelayMs?: number;
-}
-
 export function initOkur(options: InitOptions = {}): OkurInstance {
-  const win = options.win ?? window;
-  const doc = options.doc ?? document;
-  const now = options.now ?? (() => Date.now());
-  const spaScanDelayMs = options.spaScanDelayMs ?? 50;
-
   const noopApi: OkurPublicApi = {
     track: () => {},
   };
+  const noopInstance: OkurInstance = { api: noopApi, flush: () => {}, destroy: () => {} };
 
-  // Process explicit opt-out query parameter before doing anything else.
+  const win = options.win ?? (typeof window !== "undefined" ? window : undefined);
+  const doc = options.doc ?? (typeof document !== "undefined" ? document : undefined);
+  if (!win || !doc) {
+    return noopInstance;
+  }
+
+  const now = options.now ?? (() => Date.now());
+  const spaScanDelayMs = options.spaScanDelayMs ?? 50;
+
+  let queryParams: URLSearchParams | null = null;
   try {
-    const params = new URLSearchParams(win.location.search);
-    const notrack = params.get("notrack");
+    queryParams = new URLSearchParams(win.location.search);
+    const notrack = queryParams.get("notrack");
     if (notrack === "1") {
       writeStorage(win, OPT_OUT_KEY, "1");
     } else if (notrack === "0") {
@@ -171,23 +193,41 @@ export function initOkur(options: InitOptions = {}): OkurInstance {
     // Ignore malformed query strings.
   }
 
-  if (readStorage(win, OPT_OUT_KEY) === "1") {
-    win.okur = noopApi;
-    return { api: noopApi, flush: () => {}, destroy: () => {} };
-  }
-
   const scriptEl =
     options.scriptEl ??
     doc.currentScript ??
     doc.querySelector('script[data-site][src*="okur"]');
 
-  const site = scriptEl?.getAttribute("data-site")?.trim() || "";
-  if (!site) {
+  const debug =
+    options.debug ?? (queryParams?.get("okur_debug") === "1" || isTruthyAttr(scriptEl, "data-debug"));
+
+  const log = (...args: unknown[]): void => {
+    if (debug && typeof console !== "undefined") {
+      console.debug("[okur]", ...args);
+    }
+  };
+
+  if (readStorage(win, OPT_OUT_KEY) === "1") {
+    log("notrack");
     win.okur = noopApi;
-    return { api: noopApi, flush: () => {}, destroy: () => {} };
+    return noopInstance;
   }
 
-  let endpoint = scriptEl?.getAttribute("data-endpoint")?.trim() || "";
+  const respectDnt = options.respectDnt ?? isTruthyAttr(scriptEl, "data-respect-dnt");
+  if (respectDnt && isDntOrGpcEnabled(win)) {
+    log("dnt");
+    win.okur = noopApi;
+    return noopInstance;
+  }
+
+  const site = options.site?.trim() || scriptEl?.getAttribute("data-site")?.trim() || "";
+  if (!site) {
+    log("no-site");
+    win.okur = noopApi;
+    return noopInstance;
+  }
+
+  let endpoint = options.endpoint?.trim() || scriptEl?.getAttribute("data-endpoint")?.trim() || "";
   if (!endpoint) {
     const src = scriptEl?.getAttribute("src") || "";
     try {
@@ -198,6 +238,7 @@ export function initOkur(options: InitOptions = {}): OkurInstance {
   }
 
   const send = (payload: OkurPayload): void => {
+    log("send", endpoint, payload);
     const body = JSON.stringify(payload);
     try {
       if (win.navigator && typeof win.navigator.sendBeacon === "function") {
@@ -267,7 +308,10 @@ export function initOkur(options: InitOptions = {}): OkurInstance {
       }
       return;
     }
-    const scrollHeight = Math.max(1, doc.documentElement?.scrollHeight || doc.body?.scrollHeight || vh);
+    const scrollHeight = Math.max(
+      1,
+      doc.documentElement?.scrollHeight || doc.body?.scrollHeight || vh
+    );
     const scrollY = win.scrollY || win.pageYOffset || 0;
     const pct = Math.round(Math.min(100, Math.max(0, ((scrollY + vh) / scrollHeight) * 100)));
     if (pct > maxScroll) maxScroll = pct;
@@ -526,11 +570,32 @@ export function initOkur(options: InitOptions = {}): OkurInstance {
     doc.removeEventListener("visibilitychange", onVisibilityChange);
     win.removeEventListener("pagehide", onPageHide);
     win.removeEventListener("pageshow", onPageShow as EventListener);
+    if (activeInstance === instance) {
+      activeInstance = null;
+    }
   };
 
-  return {
+  const instance: OkurInstance = {
     api,
     flush: flushEngagement,
     destroy,
   };
+  activeInstance = instance;
+  return instance;
+}
+
+export function track(name: string, props?: Record<string, unknown>): void {
+  if (activeInstance) {
+    activeInstance.api.track(name, props);
+  } else if (typeof window !== "undefined" && window.okur) {
+    window.okur.track(name, props);
+  }
+}
+
+export function flush(): void {
+  activeInstance?.flush();
+}
+
+export function destroy(): void {
+  activeInstance?.destroy();
 }

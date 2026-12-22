@@ -1,24 +1,76 @@
 {
   "name": "okur",
   "version": "0.1.0",
-  "description": "Privacy-friendly reading analytics tracker for Okur Analytics.",
+  "description": "Privacy-friendly reading analytics tracker (< 3 KB gzip) for Okur Analytics.",
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "./dist/auto.js",
+    "./dist/okur.js"
+  ],
+  "keywords": [
+    "analytics",
+    "reading-analytics",
+    "privacy",
+    "scroll-depth",
+    "dwell-time",
+    "okur"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sezergumus/okur.git",
+    "directory": "packages/tracker"
+  },
+  "homepage": "https://github.com/Sezergumus/okur#readme",
+  "bugs": {
+    "url": "https://github.com/Sezergumus/okur/issues"
+  },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
   ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./dist/okur.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./auto": {
+      "types": "./dist/auto.d.ts",
+      "import": "./dist/auto.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "import": "./dist/next.js"
+    },
+    "./okur.js": "./dist/okur.js"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "devDependencies": {
+    "@types/react": "^19.1.0",
     "esbuild": "^0.25.0",
     "happy-dom": "^17.4.0",
+    "react": "^19.1.0",
     "typescript": "^5.8.2",
     "vitest": "^3.1.0"
   }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { initOkur } from "../src/core";
+import { destroy, flush, initOkur, track } from "../src/index";
+import { OkurArticle, OkurEnd } from "../src/react";
 import type { OkurPayload } from "../src/types";
 
 function makeScript(
@@ -313,5 +314,141 @@ describe("Okur Analytics tracker", () => {
       expect(engs[1].payload.ms).toBe(100);
       expect(engs[1].payload.em).toBeGreaterThan(engs[0].payload.em);
     }
+  });
+
+  it("supports programmatic initOkur({ site, endpoint }) with module-level track, flush, destroy", () => {
+    const inst = initOkur({
+      site: "npm-blog",
+      endpoint: "https://analytics.example.com/api/e",
+      spaScanDelayMs: 0,
+    });
+    cleanup.push(inst.destroy);
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.url).toBe("https://analytics.example.com/api/e");
+    expect(sent[0]?.payload).toMatchObject({ t: "pv", s: "npm-blog" });
+
+    track("copy_snippet", { target: "npm" });
+    expect(sent.find((item) => item.payload.t === "ev")?.payload).toMatchObject({
+      t: "ev",
+      s: "npm-blog",
+      n: "copy_snippet",
+      pr: { target: "npm" },
+    });
+
+    flush();
+    destroy();
+    const countAfterDestroy = sent.length;
+    track("ignored_after_destroy");
+    expect(sent).toHaveLength(countAfterDestroy);
+  });
+
+  it("excludes [data-okur-ignore] elements from word counts and section tracking", () => {
+    document.body.innerHTML = `
+      <article data-okur-article>
+        <h1>Real Title</h1>
+        <nav data-okur-ignore>
+          <h2>Table of contents</h2>
+          <p>${"toc ".repeat(50)}</p>
+        </nav>
+        <section>
+          <h2 id="intro">Introduction</h2>
+          <p>${"alpha ".repeat(20)}</p>
+          <aside data-okur-ignore>${"promo ".repeat(30)}</aside>
+        </section>
+        <section data-okur-ignore>
+          <h2 id="related">Related posts</h2>
+          <p>${"related ".repeat(40)}</p>
+        </section>
+      </article>
+    `;
+
+    let fakeNow = 1000;
+    const scriptEl = makeScript();
+    const inst = initOkur({ scriptEl, now: () => fakeNow, spaScanDelayMs: 0 });
+    cleanup.push(inst.destroy);
+
+    // Real Title (2) + Introduction (1) + 20 * "alpha" = 23 words (all ignored blocks excluded)
+    expect(sent[0]?.payload).toMatchObject({
+      t: "pv",
+      w: 23,
+    });
+
+    fakeNow += 1500;
+    vi.advanceTimersByTime(1500);
+    inst.flush();
+
+    const eng = sent.find((item) => item.payload.t === "eng");
+    expect(eng).toBeDefined();
+    if (eng && eng.payload.t === "eng") {
+      // Only "intro" section tracked; "related" section with data-okur-ignore is skipped; word count excludes aside.
+      expect(eng.payload.sec).toEqual([["intro", 0, "Introduction", 21]]);
+    }
+  });
+
+  it("honors DNT and Global Privacy Control only when data-respect-dnt or respectDnt is enabled", () => {
+    Object.defineProperty(navigator, "doNotTrack", { configurable: true, value: "1" });
+    Object.defineProperty(navigator, "globalPrivacyControl", { configurable: true, value: false });
+
+    // Default (respectDnt false): still tracks.
+    const instDefault = initOkur({ scriptEl: makeScript(), spaScanDelayMs: 0 });
+    cleanup.push(instDefault.destroy);
+    expect(sent).toHaveLength(1);
+    instDefault.destroy();
+
+    // With data-respect-dnt="true": skips tracking.
+    sent = [];
+    const dntScript = makeScript();
+    dntScript.setAttribute("data-respect-dnt", "true");
+    const instDnt = initOkur({ scriptEl: dntScript, spaScanDelayMs: 0 });
+    cleanup.push(instDnt.destroy);
+    expect(sent).toHaveLength(0);
+
+    // With Global Privacy Control = true and respectDnt: true: skips tracking.
+    Object.defineProperty(navigator, "doNotTrack", { configurable: true, value: "0" });
+    Object.defineProperty(navigator, "globalPrivacyControl", { configurable: true, value: true });
+    const instGpc = initOkur({
+      site: "example-blog",
+      endpoint: "https://analytics.example.com/api/e",
+      respectDnt: true,
+      spaScanDelayMs: 0,
+    });
+    cleanup.push(instGpc.destroy);
+    expect(sent).toHaveLength(0);
+
+    Object.defineProperty(navigator, "globalPrivacyControl", { configurable: true, value: false });
+  });
+
+  it("logs payloads to console.debug when ?okur_debug=1 or debug: true is set", () => {
+    const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
+    window.history.replaceState({}, "", "/blog/debug-post?okur_debug=1");
+
+    const inst = initOkur({ scriptEl: makeScript(), spaScanDelayMs: 0 });
+    cleanup.push(inst.destroy);
+
+    expect(debugSpy).toHaveBeenCalledWith(
+      "[okur]",
+      "send",
+      "https://analytics.example.com/api/e",
+      expect.objectContaining({ t: "pv", p: "/blog/debug-post" })
+    );
+  });
+
+  it("creates React article and end sentinel elements with Okur data attributes", () => {
+    const articleEl = OkurArticle({ words: 1200, className: "prose", children: "Body" });
+    expect(articleEl.type).toBe("article");
+    expect(articleEl.props).toMatchObject({
+      className: "prose",
+      "data-okur-article": "",
+      "data-okur-words": "1200",
+    });
+
+    const endEl = OkurEnd({ id: "post-end" });
+    expect(endEl.type).toBe("div");
+    expect(endEl.props).toMatchObject({
+      id: "post-end",
+      "aria-hidden": "true",
+      "data-okur-end": "",
+    });
   });
 });
