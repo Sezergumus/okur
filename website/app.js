@@ -259,6 +259,10 @@ let localEngagedMs = 0;
 let maxScrollPct = 0;
 let lastTick = Date.now();
 let lastInput = Date.now();
+let lastEngagedStr = "";
+let lastScrollStr = "";
+let lastSectionStr = "";
+let scrollRaf = 0;
 const demoSections = Array.from(document.querySelectorAll("[data-demo-section]"));
 
 function markInput() {
@@ -266,6 +270,7 @@ function markInput() {
 }
 
 function updateTelemetry() {
+  scrollRaf = 0;
   const now = Date.now();
   const dt = Math.min(Math.max(0, now - lastTick), 1500);
   lastTick = now;
@@ -288,15 +293,31 @@ function updateTelemetry() {
     }
   }
 
-  if (telEngaged) telEngaged.textContent = fmtDur(localEngagedMs / 1000);
-  if (telScroll) telScroll.textContent = `${maxScrollPct}%`;
-  if (telSection) telSection.textContent = activeSec;
+  const nextEngaged = fmtDur(localEngagedMs / 1000);
+  const nextScroll = `${maxScrollPct}%`;
+  if (telEngaged && nextEngaged !== lastEngagedStr) {
+    lastEngagedStr = nextEngaged;
+    telEngaged.textContent = nextEngaged;
+  }
+  if (telScroll && nextScroll !== lastScrollStr) {
+    lastScrollStr = nextScroll;
+    telScroll.textContent = nextScroll;
+  }
+  if (telSection && activeSec !== lastSectionStr) {
+    lastSectionStr = activeSec;
+    telSection.textContent = activeSec;
+  }
+}
+
+function scheduleScrollTelemetry() {
+  if (scrollRaf) return;
+  scrollRaf = window.requestAnimationFrame(updateTelemetry);
 }
 
 ["scroll", "pointermove", "pointerdown", "keydown", "touchstart", "wheel"].forEach((evt) => {
   window.addEventListener(evt, markInput, { passive: true });
 });
-window.addEventListener("scroll", updateTelemetry, { passive: true });
+window.addEventListener("scroll", scheduleScrollTelemetry, { passive: true });
 setInterval(updateTelemetry, 500);
 updateTelemetry();
 
@@ -310,36 +331,55 @@ let chartDays = 14;
 const openSections = new Set(["reading-line"]);
 
 const articleTabsEl = document.getElementById("sandbox-article-tabs");
-const kpisEl = document.getElementById("sandbox-kpis");
+const kpiVisitorsEl = document.getElementById("kpi-visitors");
+const kpiViewsEl = document.getElementById("kpi-views");
+const kpiReadRateEl = document.getElementById("kpi-read-rate");
+const kpiReadSubEl = document.getElementById("kpi-read-sub");
+const kpiEngagedEl = document.getElementById("kpi-engaged");
+const kpiScrollEl = document.getElementById("kpi-scroll");
 const titleEl = document.getElementById("sandbox-article-title");
 const metaEl = document.getElementById("sandbox-article-meta");
 const wpmSlider = document.getElementById("wpm-slider");
 const wpmValue = document.getElementById("wpm-value");
-const outcomeBar = document.getElementById("outcome-bar");
-const outcomeLegend = document.getElementById("outcome-legend");
+const segReadEl = document.getElementById("seg-read");
+const segSkimEl = document.getElementById("seg-skim");
+const segLeftEl = document.getElementById("seg-left");
+const legReadEl = document.getElementById("leg-read");
+const legSkimEl = document.getElementById("leg-skim");
+const legLeftEl = document.getElementById("leg-left");
 const marginList = document.getElementById("margin-list");
 const trafficSvg = document.getElementById("traffic-svg");
+const chartWrap = document.getElementById("chart-wrap");
 const chartTooltip = document.getElementById("chart-tooltip");
 
 function getActiveArticle() {
   return ARTICLES.find((a) => a.id === activeArticleId) || ARTICLES[0];
 }
 
-function renderArticleTabs() {
+function initArticleTabs() {
   if (!articleTabsEl) return;
   articleTabsEl.innerHTML = "";
   for (const art of ARTICLES) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "seg-btn";
+    btn.dataset.articleId = art.id;
     btn.textContent = art.shortLabel;
     btn.setAttribute("aria-pressed", String(art.id === activeArticleId));
     btn.addEventListener("click", () => {
+      if (activeArticleId === art.id) return;
       activeArticleId = art.id;
-      renderSandbox();
+      syncArticleTabs();
+      renderSandboxFull();
     });
     articleTabsEl.appendChild(btn);
   }
+}
+
+function syncArticleTabs() {
+  articleTabsEl?.querySelectorAll("button[data-article-id]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-article-id") === activeArticleId));
+  });
 }
 
 function computeOutcomes(art, currentWpm) {
@@ -359,59 +399,45 @@ function computeOutcomes(art, currentWpm) {
   return { readPct, skimPct, leftPct, minReadSec: Math.round(minReadMs / 1000) };
 }
 
-function renderSandbox() {
-  renderArticleTabs();
-  const art = getActiveArticle();
+// Lightweight in-place update for WPM slider drags (zero DOM teardown).
+function updateOutcomeAndKpis(art) {
   const out = computeOutcomes(art, wpm);
+  const estMin = (art.words / wpm).toFixed(1);
 
   if (titleEl) titleEl.textContent = art.title;
   if (metaEl) {
-    const estMin = (art.words / wpm).toFixed(1);
     metaEl.textContent = `${art.path} · ${art.words.toLocaleString()} words (~${estMin} min @ ${wpm} wpm · read threshold ${fmtDur(out.minReadSec)})`;
   }
   if (wpmValue) wpmValue.textContent = `${wpm} wpm`;
 
-  if (kpisEl) {
-    kpisEl.innerHTML = `
-      <div class="kpi-cell">
-        <div class="kpi-label">Daily visitors</div>
-        <div class="kpi-val">${art.visitors.toLocaleString()}</div>
-        <div class="kpi-sub">${art.views.toLocaleString()} total views</div>
-      </div>
-      <div class="kpi-cell">
-        <div class="kpi-label">Read rate</div>
-        <div class="kpi-val" style="color: var(--read)">${out.readPct}%</div>
-        <div class="kpi-sub">${out.skimPct}% skimmed · ${out.leftPct}% left early</div>
-      </div>
-      <div class="kpi-cell">
-        <div class="kpi-label">Median engaged</div>
-        <div class="kpi-val">${fmtDur(art.medianEngagedSec)}</div>
-        <div class="kpi-sub">Active visible time only</div>
-      </div>
-      <div class="kpi-cell">
-        <div class="kpi-label">Median scroll</div>
-        <div class="kpi-val">${art.medianScroll}%</div>
-        <div class="kpi-sub">Deepest point per view</div>
-      </div>
-    `;
+  if (kpiVisitorsEl) kpiVisitorsEl.textContent = art.visitors.toLocaleString();
+  if (kpiViewsEl) kpiViewsEl.textContent = `${art.views.toLocaleString()} total views`;
+  if (kpiReadRateEl) kpiReadRateEl.textContent = `${out.readPct}%`;
+  if (kpiReadSubEl) kpiReadSubEl.textContent = `${out.skimPct}% skimmed · ${out.leftPct}% left early`;
+  if (kpiEngagedEl) kpiEngagedEl.textContent = fmtDur(art.medianEngagedSec);
+  if (kpiScrollEl) kpiScrollEl.textContent = `${art.medianScroll}%`;
+
+  if (segReadEl) {
+    segReadEl.style.flexGrow = String(out.readPct);
+    segReadEl.title = `Read ${out.readPct}%`;
+  }
+  if (segSkimEl) {
+    segSkimEl.style.flexGrow = String(out.skimPct);
+    segSkimEl.title = `Skimmed ${out.skimPct}%`;
+  }
+  if (segLeftEl) {
+    segLeftEl.style.flexGrow = String(out.leftPct);
+    segLeftEl.title = `Left early ${out.leftPct}%`;
   }
 
-  if (outcomeBar) {
-    outcomeBar.innerHTML = `
-      <div class="outcome-seg outcome-seg-read" style="width:${out.readPct}%" title="Read ${out.readPct}%"></div>
-      <div class="outcome-seg outcome-seg-skim" style="width:${out.skimPct}%" title="Skimmed ${out.skimPct}%"></div>
-      <div class="outcome-seg outcome-seg-left" style="width:${out.leftPct}%" title="Left early ${out.leftPct}%"></div>
-    `;
-  }
+  if (legReadEl) legReadEl.textContent = `${out.readPct}%`;
+  if (legSkimEl) legSkimEl.textContent = `${out.skimPct}%`;
+  if (legLeftEl) legLeftEl.textContent = `${out.leftPct}%`;
+}
 
-  if (outcomeLegend) {
-    outcomeLegend.innerHTML = `
-      <span class="legend-item"><span class="swatch" style="background:var(--read)"></span><strong>Read</strong> <span class="mono">${out.readPct}%</span></span>
-      <span class="legend-item"><span class="swatch" style="background:var(--skim)"></span><strong>Skimmed</strong> <span class="mono">${out.skimPct}%</span></span>
-      <span class="legend-item"><span class="swatch" style="background:var(--left-early)"></span><strong>Left early</strong> <span class="mono">${out.leftPct}%</span></span>
-    `;
-  }
-
+function renderSandboxFull() {
+  const art = getActiveArticle();
+  updateOutcomeAndKpis(art);
   renderMarginList(art);
   renderTrafficChart(art);
 }
@@ -427,8 +453,8 @@ function renderMarginList(art) {
 
   art.sections.forEach((sec, idx) => {
     const metric = values[idx];
-    const barPct = Math.max(8, Math.round((metric / maxVal) * 100));
-    const tunnelW = Math.max(6, Math.round((sec.reachPct / 100) * 20));
+    const barScale = Math.max(0.08, metric / maxVal);
+    const tunnelScale = Math.max(0.3, sec.reachPct / 100);
     const isOpen = openSections.has(sec.id);
 
     const row = document.createElement("div");
@@ -440,13 +466,14 @@ function renderMarginList(art) {
 
     row.innerHTML = `
       <button type="button" class="margin-trigger" aria-expanded="${isOpen}">
-        <span class="margin-tunnel-bar" style="width:${tunnelW}px" title="${sec.reachPct}% of readers reached this section"></span>
+        <span class="margin-tunnel-bar" style="transform:scaleX(${tunnelScale.toFixed(3)})" title="${sec.reachPct}% of readers reached this section"></span>
         <span>
           <div class="margin-sec-title">${sec.title}</div>
           <div class="margin-sec-meta">#${sec.id} · ${sec.words}w · ${sec.reachPct}% reach</div>
         </span>
-        <span class="margin-bar-track"><span class="margin-bar-fill" style="width:${barPct}%"></span></span>
+        <span class="margin-bar-track"><span class="margin-bar-fill" style="transform:scaleX(${barScale.toFixed(3)})"></span></span>
         <span class="margin-val">${valLabel}</span>
+        <span class="margin-chevron" aria-hidden="true">›</span>
       </button>
       <div class="margin-detail">
         <div class="margin-detail-inner">
@@ -462,11 +489,36 @@ function renderMarginList(art) {
     row.querySelector(".margin-trigger")?.addEventListener("click", () => {
       if (openSections.has(sec.id)) openSections.delete(sec.id);
       else openSections.add(sec.id);
-      row.dataset.open = String(openSections.has(sec.id));
-      row.querySelector(".margin-trigger")?.setAttribute("aria-expanded", String(openSections.has(sec.id)));
+      const nextOpen = openSections.has(sec.id);
+      row.dataset.open = String(nextOpen);
+      row.querySelector(".margin-trigger")?.setAttribute("aria-expanded", String(nextOpen));
     });
 
     marginList.appendChild(row);
+  });
+}
+
+function updateMarginModeInPlace(art) {
+  if (!marginList) return;
+  const rows = marginList.querySelectorAll(".margin-row");
+  if (rows.length !== art.sections.length) {
+    renderMarginList(art);
+    return;
+  }
+  const values = art.sections.map((s) =>
+    dwellMode === "per100" ? (s.medianSec / s.words) * 100 : s.medianSec
+  );
+  const maxVal = Math.max(...values, 1);
+
+  art.sections.forEach((sec, idx) => {
+    const row = rows[idx];
+    if (!row) return;
+    const metric = values[idx];
+    const barScale = Math.max(0.08, metric / maxVal);
+    const fill = row.querySelector(".margin-bar-fill");
+    const valEl = row.querySelector(".margin-val");
+    if (fill) fill.style.transform = `scaleX(${barScale.toFixed(3)})`;
+    if (valEl) valEl.textContent = dwellMode === "per100" ? `${metric.toFixed(1)}s` : fmtDur(sec.medianSec);
   });
 }
 
@@ -474,7 +526,7 @@ function renderTrafficChart(art) {
   if (!trafficSvg) return;
   const series = art.daily14.slice(-chartDays);
   const w = 420;
-  const h = 196;
+  const h = 200;
   const padL = 28;
   const padR = 12;
   const padT = 16;
@@ -510,7 +562,7 @@ function renderTrafficChart(art) {
       const cy = yAt(d.views).toFixed(1);
       const stepW = plotW / Math.max(1, series.length - 1);
       const rx = Math.max(padL, Number(cx) - stepW / 2).toFixed(1);
-      return `<circle cx="${cx}" cy="${cy}" r="3" fill="var(--accent)" />
+      return `<circle cx="${cx}" cy="${cy}" r="3.2" fill="var(--accent)" />
               <rect data-idx="${i}" x="${rx}" y="${padT}" width="${stepW.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair" />`;
     })
     .join("");
@@ -532,20 +584,25 @@ function renderTrafficChart(art) {
   `;
 
   const crosshair = trafficSvg.querySelector("#chart-crosshair");
+  const showPoint = (idx) => {
+    const pt = series[idx];
+    if (!pt || !chartTooltip || !crosshair) return;
+    const x = xAt(idx);
+    crosshair.setAttribute("x1", String(x));
+    crosshair.setAttribute("x2", String(x));
+    crosshair.setAttribute("opacity", "1");
+    chartTooltip.innerHTML = `<strong>${pt.day}</strong><br/>Views: ${pt.views} · Visitors: ${pt.visitors}`;
+    const wrapW = chartWrap?.clientWidth || w;
+    const tipW = chartTooltip.offsetWidth || 140;
+    const px = Math.min(Math.max(6, (x / w) * wrapW - tipW / 2), Math.max(6, wrapW - tipW - 6));
+    chartTooltip.style.transform = `translate3d(${Math.round(px)}px, 0, 0) scale(1)`;
+    chartTooltip.dataset.visible = "true";
+  };
+
   trafficSvg.querySelectorAll("rect[data-idx]").forEach((rect) => {
-    rect.addEventListener("mouseenter", () => {
-      const idx = Number(rect.getAttribute("data-idx"));
-      const pt = series[idx];
-      if (!pt || !chartTooltip || !crosshair) return;
-      const x = xAt(idx);
-      crosshair.setAttribute("x1", String(x));
-      crosshair.setAttribute("x2", String(x));
-      crosshair.setAttribute("opacity", "1");
-      chartTooltip.innerHTML = `<strong>${pt.day}</strong><br/>Views: ${pt.views} · Visitors: ${pt.visitors}`;
-      const leftPct = Math.min(72, Math.max(6, (x / w) * 100));
-      chartTooltip.style.left = `${leftPct}%`;
-      chartTooltip.dataset.visible = "true";
-    });
+    const idx = Number(rect.getAttribute("data-idx"));
+    rect.addEventListener("pointerenter", () => showPoint(idx));
+    rect.addEventListener("pointerdown", () => showPoint(idx));
   });
 
   trafficSvg.onmouseleave = () => {
@@ -556,7 +613,7 @@ function renderTrafficChart(art) {
 
 wpmSlider?.addEventListener("input", () => {
   wpm = Number(wpmSlider.value);
-  renderSandbox();
+  updateOutcomeAndKpis(getActiveArticle());
 });
 
 document.querySelectorAll("[data-dwell-mode]").forEach((btn) => {
@@ -565,7 +622,7 @@ document.querySelectorAll("[data-dwell-mode]").forEach((btn) => {
     document.querySelectorAll("[data-dwell-mode]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b === btn));
     });
-    renderMarginList(getActiveArticle());
+    updateMarginModeInPlace(getActiveArticle());
   });
 });
 
@@ -579,7 +636,8 @@ document.querySelectorAll("[data-chart-days]").forEach((btn) => {
   });
 });
 
-renderSandbox();
+initArticleTabs();
+renderSandboxFull();
 
 // ---------------------------------------------------------------------------
 // Quickstart snippet switcher & copy helpers

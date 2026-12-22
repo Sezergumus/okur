@@ -155,11 +155,19 @@
                   src="./assets/mascot-paper.webp"
                   alt="Okur Analytics miner character with headlamp reading underground"
                   class="mascot-img mascot-img-paper"
+                  width="640"
+                  height="480"
+                  decoding="async"
+                  fetchpriority="high"
                 />
                 <img
                   src="./assets/mascot-night.webp"
                   alt="Okur Analytics night reading tunnel illustration"
                   class="mascot-img mascot-img-night"
+                  width="640"
+                  height="480"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
               <p class="mascot-caption">
@@ -214,7 +222,28 @@
             </div>
 
             <div class="sandbox-body">
-              <div class="sandbox-kpis" id="sandbox-kpis"></div>
+              <div class="sandbox-kpis" id="sandbox-kpis">
+                <div class="kpi-cell">
+                  <div class="kpi-label">Daily visitors</div>
+                  <div class="kpi-val" id="kpi-visitors">–</div>
+                  <div class="kpi-sub" id="kpi-views">–</div>
+                </div>
+                <div class="kpi-cell">
+                  <div class="kpi-label">Read rate</div>
+                  <div class="kpi-val" id="kpi-read-rate" style="color: var(--read)">–</div>
+                  <div class="kpi-sub" id="kpi-read-sub">–</div>
+                </div>
+                <div class="kpi-cell">
+                  <div class="kpi-label">Median engaged</div>
+                  <div class="kpi-val" id="kpi-engaged">–</div>
+                  <div class="kpi-sub">Active visible time only</div>
+                </div>
+                <div class="kpi-cell">
+                  <div class="kpi-label">Median scroll</div>
+                  <div class="kpi-val" id="kpi-scroll">–</div>
+                  <div class="kpi-sub">Deepest point per view</div>
+                </div>
+              </div>
 
               <div class="outcome-panel">
                 <div class="outcome-head">
@@ -229,8 +258,16 @@
                   </label>
                 </div>
 
-                <div class="outcome-bar" id="outcome-bar" role="img" aria-label="Reading outcomes breakdown"></div>
-                <div class="outcome-legend" id="outcome-legend"></div>
+                <div class="outcome-bar" id="outcome-bar" role="img" aria-label="Reading outcomes breakdown">
+                  <div id="seg-read" class="outcome-seg outcome-seg-read"></div>
+                  <div id="seg-skim" class="outcome-seg outcome-seg-skim"></div>
+                  <div id="seg-left" class="outcome-seg outcome-seg-left"></div>
+                </div>
+                <div class="outcome-legend" id="outcome-legend">
+                  <span class="legend-item"><span class="swatch" style="background:var(--read)"></span><strong>Read</strong> <span class="mono" id="leg-read">0%</span></span>
+                  <span class="legend-item"><span class="swatch" style="background:var(--skim)"></span><strong>Skimmed</strong> <span class="mono" id="leg-skim">0%</span></span>
+                  <span class="legend-item"><span class="swatch" style="background:var(--left-early)"></span><strong>Left early</strong> <span class="mono" id="leg-left">0%</span></span>
+                </div>
               </div>
 
               <div class="sandbox-split">
@@ -282,7 +319,7 @@
                     </div>
                   </div>
                   <div class="chart-wrap" id="chart-wrap">
-                    <svg id="traffic-svg" class="chart-svg" viewBox="0 0 420 196" preserveAspectRatio="none"></svg>
+                    <svg id="traffic-svg" class="chart-svg" viewBox="0 0 420 200" role="img" aria-label="Daily readership chart"></svg>
                     <div id="chart-tooltip" class="chart-tooltip" data-visible="false"></div>
                   </div>
                 </div>
