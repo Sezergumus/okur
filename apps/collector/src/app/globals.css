@@ -500,11 +500,20 @@ select {
 
 .okur-segmented {
   display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   background: var(--paper-raised);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.okur-segmented::-webkit-scrollbar {
+  display: none;
 }
 
 .okur-segmented button {
@@ -516,6 +525,8 @@ select {
   font-size: 0.75rem;
   line-height: 1.25;
   color: var(--ink-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, transform 140ms var(--ease-out);
 }
@@ -1842,6 +1853,13 @@ select {
   .okur-side-foot {
     grid-area: foot;
     margin-top: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .okur-side-status-row {
+    gap: 6px;
   }
 
   .okur-side-note {
@@ -2011,6 +2029,7 @@ select {
 .okur-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 6px 12px;
   border: 1px solid var(--rule-strong);
@@ -2020,9 +2039,20 @@ select {
   font-size: 0.74rem;
   line-height: 1.25;
   color: var(--ink-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease,
     transform 140ms var(--ease-out);
+}
+
+.okur-btn svg,
+.okur-side-logout svg,
+.okur-inline-icon svg,
+.okur-eyebrow svg,
+.okur-back svg {
+  flex-shrink: 0;
+  display: block;
 }
 
 .okur-btn-compact {
@@ -2609,9 +2639,15 @@ select {
 
 .okur-site-card-top {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 12px;
+}
+
+.okur-site-card-top > div:first-child {
+  min-width: 0;
+  flex: 1 1 170px;
 }
 
 .okur-site-card-title {
@@ -2713,15 +2749,27 @@ select {
   gap: 8px;
   font-size: 0.78rem;
   color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.okur-inline-field .okur-input {
+  width: 196px;
+  max-width: 100%;
 }
 
 .okur-snippet-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
   border-bottom: 1px solid var(--rule);
   padding-bottom: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.okur-snippet-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .okur-snippet-tab {
@@ -2731,7 +2779,10 @@ select {
   background: transparent;
   font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.25;
   color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -2946,14 +2997,18 @@ select {
 .okur-side-logout {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 2px 6px;
+  padding: 4px 8px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink-muted);
   font-family: var(--font-mono), monospace;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -3039,10 +3094,14 @@ select {
 .okur-seg-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   padding: 5px 11px;
   border-radius: var(--radius-sm);
   font-family: var(--font-mono), monospace;
   font-size: 0.78rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
   color: var(--ink-secondary);
 }
 

@@ -68,7 +68,44 @@
             aria-label="Toggle Paper & Ink or Night Reading theme"
             title="Switch Paper & Ink / Night Reading"
           >
-            <span id="theme-icon" aria-hidden="true">◐</span>
+            <svg
+              id="theme-icon-moon"
+              class="theme-svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <svg
+              id="theme-icon-sun"
+              class="theme-svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
           </button>
           <a
             href="https://github.com/Sezergumus/okur"
@@ -78,7 +115,7 @@
           >
             GitHub
           </a>
-          <a href="#quickstart" class="btn btn-primary">Self-host free</a>
+          <a href="#quickstart" class="btn btn-primary">Self-host</a>
         </div>
       </div>
     </header>
@@ -86,21 +123,21 @@
     <div class="telemetry-bar" role="region" aria-label="Live client-side reading telemetry preview">
       <div class="container telemetry-inner">
         <div class="telemetry-metrics">
-          <span class="telemetry-pill">
+          <span class="telemetry-item telemetry-pill">
             <span class="live-dot" aria-hidden="true"></span>
-            <strong>This page, locally</strong>
+            <strong>Local telemetry</strong>
           </span>
-          <span class="telemetry-sep">·</span>
-          <span>Engaged <strong id="tel-engaged">0s</strong></span>
-          <span class="telemetry-sep">·</span>
-          <span>Scroll <strong id="tel-scroll">0%</strong></span>
-          <span class="telemetry-sep">·</span>
-          <span>Section <strong id="tel-section">#hero</strong></span>
-          <span class="telemetry-sep">·</span>
-          <span>Cookies <strong>0</strong> · Network <strong>0 B</strong></span>
+          <span class="telemetry-sep" aria-hidden="true">·</span>
+          <span class="telemetry-item">Engaged <strong id="tel-engaged">0s</strong></span>
+          <span class="telemetry-sep" aria-hidden="true">·</span>
+          <span class="telemetry-item">Scroll <strong id="tel-scroll">0%</strong></span>
+          <span class="telemetry-sep" aria-hidden="true">·</span>
+          <span class="telemetry-item">Section <strong id="tel-section">#hero</strong></span>
+          <span class="telemetry-sep telemetry-extra" aria-hidden="true">·</span>
+          <span class="telemetry-item telemetry-extra">Cookies <strong>0</strong> · Network <strong>0 B</strong></span>
         </div>
         <button id="line-toggle" type="button" class="line-toggle" aria-pressed="false">
-          Show 40% reading line
+          40% reading line
         </button>
       </div>
     </div>
@@ -406,25 +443,26 @@
 
           <div class="install-box">
             <div class="install-tabs" role="tablist" aria-label="Installation method">
-              <button type="button" class="seg-btn" data-install-tab="docker" aria-pressed="true">
-                Docker Compose
-              </button>
-              <button type="button" class="seg-btn" data-install-tab="script" aria-pressed="false">
-                HTML / Astro
-              </button>
-              <button type="button" class="seg-btn" data-install-tab="next" aria-pressed="false">
-                npm (Next.js / React)
-              </button>
-              <button type="button" class="seg-btn" data-install-tab="yaml" aria-pressed="false">
-                okur.yml (GitOps)
-              </button>
+              <div class="install-tab-list">
+                <button type="button" class="seg-btn" data-install-tab="docker" aria-pressed="true">
+                  Docker Compose
+                </button>
+                <button type="button" class="seg-btn" data-install-tab="script" aria-pressed="false">
+                  HTML / Astro
+                </button>
+                <button type="button" class="seg-btn" data-install-tab="next" aria-pressed="false">
+                  npm (React / Next)
+                </button>
+                <button type="button" class="seg-btn" data-install-tab="yaml" aria-pressed="false">
+                  okur.yml
+                </button>
+              </div>
               <button
                 id="copy-install-btn"
                 type="button"
                 class="btn btn-compact"
-                style="margin-left: auto"
               >
-                Copy snippet
+                Copy
               </button>
             </div>
             <pre class="install-code"><code id="install-code-body"></code></pre>

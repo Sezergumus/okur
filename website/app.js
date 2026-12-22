@@ -218,12 +218,6 @@ function fmtDur(sec) {
 // Theme toggle (Paper & Ink <-> Night Reading)
 
 const themeBtn = document.getElementById("theme-toggle");
-const themeIcon = document.getElementById("theme-icon");
-
-function syncThemeIcon() {
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  if (themeIcon) themeIcon.textContent = isDark ? "☀" : "☾";
-}
 
 themeBtn?.addEventListener("click", () => {
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -234,9 +228,7 @@ themeBtn?.addEventListener("click", () => {
   } catch {
     // Ignore storage errors.
   }
-  syncThemeIcon();
 });
-syncThemeIcon();
 
 // ---------------------------------------------------------------------------
 // 40% Reading Line toggle & Live Local Self-Telemetry
@@ -252,7 +244,7 @@ lineToggle?.addEventListener("click", () => {
   const next = !active;
   lineToggle.setAttribute("aria-pressed", String(next));
   lineOverlay?.setAttribute("data-visible", String(next));
-  lineToggle.textContent = next ? "Hide 40% reading line" : "Show 40% reading line";
+  lineToggle.textContent = next ? "Hide 40% line" : "40% reading line";
 });
 
 let localEngagedMs = 0;
