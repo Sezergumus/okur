@@ -156,9 +156,14 @@ pnpm db:seed-demo`}
       <>
         <PageToolbar title="No sites configured" showDays={false} />
         <EmptyMascot size="lg" title="Add your first site">
-          Insert a row into the <code className="okur-mono">sites</code> table, or run{" "}
-          <code className="okur-mono">pnpm db:seed-demo</code> to explore the dashboard with sample
-          data.
+          <p className="okur-muted" style={{ marginTop: 0 }}>
+            Add a site in the dashboard, sync <code className="okur-mono">okur.yml</code> via{" "}
+            <code className="okur-mono">pnpm site:sync</code>, or run{" "}
+            <code className="okur-mono">pnpm db:seed-demo</code> to explore sample data.
+          </p>
+          <Link href="/dashboard/sites" className="okur-btn okur-btn-primary" style={{ marginTop: 8 }}>
+            Open Sites &amp; Setup
+          </Link>
         </EmptyMascot>
       </>
     );

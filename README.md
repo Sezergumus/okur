@@ -59,25 +59,28 @@ pnpm dev
 
 Open `http://localhost:3000/dashboard` to view the local Paper & Ink editorial panel (or switch to Night Reading mode in the sidebar).
 
-## Configuring a Site
+## Configuring Sites (UI, CLI, or `okur.yml`)
 
-Fresh migrations start with an empty `sites` table. Add a site directly in PostgreSQL (multi-site UI and CLI onboarding are next on the roadmap):
+Fresh migrations start with an empty `sites` table, and PostgreSQL remains the single runtime source of truth. You can manage sites in three ways:
 
-```sql
-INSERT INTO sites (id, name, domains, config)
-VALUES (
-  'my-blog',
-  'My Technical Blog',
-  ARRAY['example.com', 'www.example.com'],
-  '{
-    "readingWpm": 230,
-    "sections": [
-      { "id": "blog", "label": "Blog", "prefix": "/blog", "isArticle": true },
-      { "id": "guides", "label": "Guides", "prefix": "/guides" }
-    ]
-  }'::jsonb
-);
-```
+1. **Dashboard UI (`/dashboard/sites`):** Add or edit sites (allowed domains including `*.example.com` wildcards and `localhost`, `readingWpm`, dynamic `sections`), copy ready-to-paste snippets (`HTML / Astro`, `Next.js`, `npm`, article markup), run **Send test hit / Check live traffic**, and open one-click `?notrack=1` opt-out links.
+2. **CLI (`pnpm site:add`):**
+   ```bash
+   # Interactive prompt
+   pnpm site:add
+
+   # Or non-interactive flags
+   pnpm site:add --id my-blog --name "My Technical Blog" \
+     --domains example.com,www.example.com,*.preview.example.com \
+     --wpm 230 --section blog:Blog:/blog:article --section guides:Guides:/guides
+   ```
+3. **Declarative `okur.yml` (`pnpm site:sync`, upsert-only):** Copy [okur.example.yml](./okur.example.yml) to `okur.yml` and run `pnpm site:sync`. Sync strictly creates and updates sites — removing a site from `okur.yml` **never** deletes it from PostgreSQL, protecting historical pageviews and events from `ON DELETE CASCADE`.
+
+### Local Development Origins
+
+For testing locally against a site whose production domains do not include `localhost`, either add `localhost` to that site's allowed domains or set `ALLOW_LOCALHOST_ORIGIN=1` in `apps/collector/.env.local` (automatically ignored when `VERCEL_ENV=production`).
+
+### Site Config Fields
 
 - `readingWpm` (default `230`, range `80..600`): reading speed used to compute read vs. skim thresholds at query time.
 - `sections` (optional): path prefixes shown as segmented section filters in Overview, Visitors, and `Cmd+K`. Leave empty to hide the section switcher.

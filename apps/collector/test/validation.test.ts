@@ -24,6 +24,26 @@ describe("origin validation", () => {
     );
     expect(isOriginAllowed(parseOriginHost(null), domains)).toBe(false);
   });
+
+  it("supports wildcard subdomains and opt-in localhost dev origins", () => {
+    const domains = ["example.com", "*.preview.example.com"];
+    expect(isOriginAllowed(parseOriginHost("https://pr-42.preview.example.com"), domains)).toBe(true);
+    expect(isOriginAllowed(parseOriginHost("https://a.b.preview.example.com"), domains)).toBe(true);
+    expect(isOriginAllowed(parseOriginHost("https://preview.example.com"), domains)).toBe(false);
+    expect(isOriginAllowed(parseOriginHost("https://evilpreview.example.com"), domains)).toBe(false);
+    // Reject overly broad top-level wildcards
+    expect(isOriginAllowed(parseOriginHost("https://example.com"), ["*.com"])).toBe(false);
+
+    // Localhost requires either explicit allowLocalhost option or explicit domain entry
+    expect(isOriginAllowed(parseOriginHost("http://localhost:3000"), domains)).toBe(false);
+    expect(
+      isOriginAllowed(parseOriginHost("http://localhost:3000"), domains, { allowLocalhost: true })
+    ).toBe(true);
+    expect(
+      isOriginAllowed(parseOriginHost("http://127.0.0.1:4321"), domains, { allowLocalhost: true })
+    ).toBe(true);
+    expect(isOriginAllowed(parseOriginHost("http://localhost:3000"), ["localhost"])).toBe(true);
+  });
 });
 
 describe("parseCollectorPayload", () => {

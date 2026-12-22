@@ -208,3 +208,131 @@ export function buildArticlePredicateSql(
   }
   return `(${clauses.join(" OR ")})`;
 }
+
+const DOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const SITE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const IPV4_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+
+export function normalizeDomainEntry(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  let value = raw.trim().toLowerCase();
+  if (!value || value.length > 253) return null;
+
+  // Strip optional protocol, path, query, fragment, and port if pasted as URL.
+  if (value.includes("://")) {
+    try {
+      const parsed = new URL(value);
+      value = parsed.hostname.toLowerCase();
+    } catch {
+      return null;
+    }
+  } else {
+    value = value.split(/[/?#]/)[0] ?? "";
+    if (!value.startsWith("[")) {
+      value = value.replace(/:\d+$/, "");
+    }
+  }
+
+  value = value.replace(/\.$/, "");
+  if (!value) return null;
+
+  if (value === "localhost" || value === "127.0.0.1" || value === "::1" || value === "[::1]") {
+    return value === "[::1]" ? "::1" : value;
+  }
+
+  if (IPV4_RE.test(value)) {
+    const octets = value.split(".").map((n) => Number.parseInt(n, 10));
+    return octets.every((o) => o >= 0 && o <= 255) ? value : null;
+  }
+
+  let isWildcard = false;
+  let hostPart = value;
+  if (value.startsWith("*.")) {
+    isWildcard = true;
+    hostPart = value.slice(2);
+  }
+
+  const labels = hostPart.split(".");
+  if (labels.length < 2) return null;
+  if (!labels.every((label) => DOMAIN_LABEL_RE.test(label))) return null;
+
+  return isWildcard ? `*.${hostPart}` : hostPart;
+}
+
+export interface ValidatedSiteInput {
+  id: string;
+  name: string;
+  domains: string[];
+  config: SiteConfig;
+}
+
+export type ValidateSiteResult =
+  | { ok: true; site: ValidatedSiteInput }
+  | { ok: false; error: string };
+
+export function validateSiteInput(raw: {
+  id?: unknown;
+  name?: unknown;
+  domains?: unknown;
+  config?: unknown;
+  readingWpm?: unknown;
+  sections?: unknown;
+  articlePrefixes?: unknown;
+}): ValidateSiteResult {
+  const id = typeof raw.id === "string" ? raw.id.trim().toLowerCase() : "";
+  if (!SITE_SLUG_RE.test(id)) {
+    return {
+      ok: false,
+      error: "Site ID must be 1–64 lowercase letters, digits, hyphens, or underscores.",
+    };
+  }
+
+  const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 120) : "";
+  if (!name) {
+    return { ok: false, error: "Site name is required." };
+  }
+
+  const rawDomains = Array.isArray(raw.domains)
+    ? raw.domains
+    : typeof raw.domains === "string"
+      ? raw.domains.split(/[\s,]+/).filter(Boolean)
+      : [];
+
+  if (rawDomains.length === 0) {
+    return { ok: false, error: "At least one allowed domain is required." };
+  }
+  if (rawDomains.length > 50) {
+    return { ok: false, error: "At most 50 allowed domains can be configured per site." };
+  }
+
+  const domains: string[] = [];
+  const seenDomains = new Set<string>();
+  for (const entry of rawDomains) {
+    const normalized = normalizeDomainEntry(entry);
+    if (!normalized) {
+      return {
+        ok: false,
+        error: `Invalid domain "${String(entry)}". Use hostnames like example.com, *.example.com, or localhost.`,
+      };
+    }
+    if (!seenDomains.has(normalized)) {
+      seenDomains.add(normalized);
+      domains.push(normalized);
+    }
+  }
+
+  const configSource =
+    raw.config && typeof raw.config === "object" && !Array.isArray(raw.config)
+      ? (raw.config as Record<string, unknown>)
+      : {
+          readingWpm: raw.readingWpm,
+          sections: raw.sections,
+          articlePrefixes: raw.articlePrefixes,
+        };
+
+  const config = parseSiteConfig(configSource);
+  return {
+    ok: true,
+    site: { id, name, domains, config },
+  };
+}

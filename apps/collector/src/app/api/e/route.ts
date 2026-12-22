@@ -12,6 +12,7 @@ import { computeVisitorHash } from "@/lib/hash";
 import { parseUserAgent } from "@/lib/ua";
 import {
   extractClientIp,
+  isLocalhostOriginEnvEnabled,
   isOriginAllowed,
   MAX_PAYLOAD_BYTES,
   parseCollectorPayload,
@@ -92,7 +93,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   try {
     const site = await findSiteById(payload.siteId);
-    if (!site || !isOriginAllowed(originHost, site.domains)) {
+    const allowLocalhost = isLocalhostOriginEnvEnabled();
+    if (!site || !isOriginAllowed(originHost, site.domains, { allowLocalhost })) {
       return jsonError("origin_not_allowed", 403);
     }
     verifiedOrigin = originValue;

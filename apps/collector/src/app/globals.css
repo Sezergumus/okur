@@ -2523,6 +2523,402 @@ select {
   color: var(--ink-muted);
 }
 
+/* ------------------------------------------------------------------ */
+/* Sites management & onboarding wizard                                */
+
+.okur-sites-layout {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.95fr) minmax(0, 1.35fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .okur-sites-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.okur-btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .okur-btn-primary:hover:not(:disabled) {
+    background: var(--ink-secondary);
+    border-color: var(--ink-secondary);
+    color: var(--paper);
+  }
+}
+
+.okur-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.okur-callout {
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper-raised);
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.okur-callout-subtle {
+  border-style: dashed;
+  background: transparent;
+}
+
+.okur-site-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.okur-site-card {
+  padding: 13px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.okur-site-card[data-selected="true"] {
+  border-color: var(--ink);
+  background: var(--paper-raised);
+}
+
+.okur-site-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.okur-site-card-title {
+  margin: 0;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.okur-site-card-id {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.okur-site-card-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.okur-domain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.okur-domain-chip {
+  padding: 2px 7px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper-inset);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+}
+
+.okur-sites-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.okur-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.okur-banner-ok {
+  border: 1px solid var(--read);
+  background: var(--read-soft);
+  color: var(--ink);
+}
+
+.okur-banner-err {
+  border: 1px solid var(--skim);
+  background: var(--skim-soft);
+  color: var(--ink);
+}
+
+.okur-setup-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.okur-setup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.okur-setup-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.okur-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.okur-snippet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 6px;
+}
+
+.okur-snippet-tab {
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.okur-snippet-tab[aria-selected="true"] {
+  border-color: var(--rule-strong);
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+
+.okur-snippet-pre {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.okur-verify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.okur-verify-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.okur-verify-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+
+.okur-optout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.okur-optout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper-raised);
+}
+
+.okur-optout-url {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  word-break: break-all;
+}
+
+.okur-optout-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.okur-link-subtle {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  padding: 2px 4px;
+}
+
+.okur-site-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.okur-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .okur-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.okur-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.okur-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.okur-field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.okur-field-help {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.okur-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.88rem;
+}
+
+.okur-input:disabled {
+  background: var(--paper-inset);
+  color: var(--ink-muted);
+}
+
+.okur-input-sm {
+  padding: 5px 8px;
+  font-size: 0.8rem;
+}
+
+.okur-textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.okur-sections-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.okur-section-row {
+  display: grid;
+  grid-template-columns: minmax(78px, 0.8fr) minmax(90px, 1fr) minmax(90px, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .okur-section-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.okur-check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.okur-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .okur-icon-btn:hover {
+    border-color: var(--rule-strong);
+    color: var(--ink);
+  }
+}
+
+.okur-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

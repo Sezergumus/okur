@@ -7,11 +7,12 @@ const MAX_SECTIONS = 80;
 const MAX_WORDS = 200_000;
 const MAX_ENGAGED_MS = 86_400_000;
 
-const SITE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+export const SITE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EVENT_NAME_RE = /^[a-zA-Z0-9._:-]{1,64}$/;
 const COUNTRY_RE = /^[A-Z]{2}$/;
 const SECTION_ID_RE = /^[^\s]{1,128}$/;
+const LOCALHOST_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 export interface ValidPageviewPayload {
   type: "pv";
@@ -70,13 +71,39 @@ export function parseOriginHost(originHeader: string | null): string | null {
   }
 }
 
+export function isLocalhostHost(host: string | null): boolean {
+  if (!host) return false;
+  return LOCALHOST_HOSTS.has(host.toLowerCase());
+}
+
+export function isLocalhostOriginEnvEnabled(): boolean {
+  return process.env.ALLOW_LOCALHOST_ORIGIN === "1" && process.env.VERCEL_ENV !== "production";
+}
+
 export function isOriginAllowed(
   originHost: string | null,
-  allowedDomains: readonly string[]
+  allowedDomains: readonly string[],
+  options: { allowLocalhost?: boolean } = {}
 ): boolean {
   if (!originHost) return false;
   const normalized = originHost.toLowerCase();
-  return allowedDomains.some((domain) => domain.toLowerCase() === normalized);
+
+  if (options.allowLocalhost && isLocalhostHost(normalized)) {
+    return true;
+  }
+
+  return allowedDomains.some((rawDomain) => {
+    const domain = rawDomain.trim().toLowerCase();
+    if (!domain) return false;
+    if (domain.startsWith("*.")) {
+      const base = domain.slice(2);
+      // Wildcards must have at least two DNS labels (e.g. *.example.com) and match a subdomain.
+      if (!base.includes(".")) return false;
+      const suffix = `.${base}`;
+      return normalized.length > suffix.length && normalized.endsWith(suffix);
+    }
+    return domain === normalized;
+  });
 }
 
 export function parseReferrerHost(

@@ -1,0 +1,22 @@
+# Optional declarative site configuration for GitOps / Docker deployments.
+# Copy to okur.yml and run: pnpm site:sync
+#
+# Safety rule: sync is strictly upsert-only. Removing a site from okur.yml
+# never deletes it from PostgreSQL (protecting historical pageviews/events).
+
+sites:
+  - id: my-blog
+    name: My Technical Blog
+    domains:
+      - example.com
+      - www.example.com
+      - "*.preview.example.com"
+    readingWpm: 230
+    sections:
+      - id: blog
+        label: Blog
+        prefix: /blog
+        isArticle: true
+      - id: notes
+        label: Notes
+        prefix: /notes

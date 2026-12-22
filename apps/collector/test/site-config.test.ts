@@ -7,9 +7,11 @@ import {
   getArticlePrefixes,
   getSiteSectionOptions,
   isArticlePath,
+  normalizeDomainEntry,
   normalizePathPrefix,
   normalizeSectionFilter,
   parseSiteConfig,
+  validateSiteInput,
 } from "@/lib/site-config";
 
 describe("site-config parsing and normalization", () => {
@@ -136,5 +138,34 @@ describe("site-config parsing and normalization", () => {
       "((words IS NOT NULL AND words > 0) OR (path = $2 OR path LIKE $3 ESCAPE '\\'))"
     );
     expect(customParams).toEqual(["site-1", "/writing", "/writing/%"]);
+  });
+
+  it("normalizes and validates domains including wildcards and localhost", () => {
+    expect(normalizeDomainEntry("https://Example.COM/blog?x=1")).toBe("example.com");
+    expect(normalizeDomainEntry("*.preview.example.com")).toBe("*.preview.example.com");
+    expect(normalizeDomainEntry("localhost:3000")).toBe("localhost");
+    expect(normalizeDomainEntry("127.0.0.1:8080")).toBe("127.0.0.1");
+    expect(normalizeDomainEntry("*.com")).toBeNull();
+    expect(normalizeDomainEntry("bad domain")).toBeNull();
+    expect(normalizeDomainEntry("")).toBeNull();
+
+    const valid = validateSiteInput({
+      id: "My-Blog",
+      name: "My Blog",
+      domains: ["https://example.com", "EXAMPLE.com", "*.preview.example.com"],
+      readingWpm: 210,
+      sections: [{ id: "blog", label: "Blog", prefix: "/blog", isArticle: true }],
+    });
+    expect(valid.ok).toBe(true);
+    if (valid.ok) {
+      expect(valid.site.id).toBe("my-blog");
+      expect(valid.site.domains).toEqual(["example.com", "*.preview.example.com"]);
+      expect(valid.site.config.readingWpm).toBe(210);
+      expect(valid.site.config.sections).toHaveLength(1);
+    }
+
+    expect(validateSiteInput({ id: "bad id!", name: "X", domains: ["example.com"] }).ok).toBe(false);
+    expect(validateSiteInput({ id: "ok", name: "X", domains: [] }).ok).toBe(false);
+    expect(validateSiteInput({ id: "ok", name: "X", domains: ["*.com"] }).ok).toBe(false);
   });
 });

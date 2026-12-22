@@ -12,7 +12,9 @@
     "test": "vitest run --exclude test/collector-e2e.test.ts",
     "test:e2e": "vitest run test/collector-e2e.test.ts",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:seed-demo": "tsx src/db/seed-demo.ts"
+    "db:seed-demo": "tsx src/db/seed-demo.ts",
+    "site:add": "tsx src/cli/site-add.ts",
+    "site:sync": "tsx src/cli/site-sync.ts"
   },
   "dependencies": {
     "@dicebear/core": "^9.4.3",

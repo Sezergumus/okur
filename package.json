@@ -17,6 +17,8 @@
     "test:e2e": "pnpm --filter @okur/collector test:e2e",
     "typecheck": "pnpm --filter okur typecheck && pnpm --filter @okur/collector typecheck",
     "db:migrate": "pnpm --filter @okur/collector db:migrate",
-    "db:seed-demo": "pnpm --filter @okur/collector db:seed-demo"
+    "db:seed-demo": "pnpm --filter @okur/collector db:seed-demo",
+    "site:add": "pnpm --filter @okur/collector site:add",
+    "site:sync": "pnpm --filter @okur/collector site:sync"
   }
 }

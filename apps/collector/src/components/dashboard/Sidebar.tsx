@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import { BookOpen, LayoutGrid, Lock, Search, Users } from "lucide-react";
+import { BookOpen, Globe, LayoutGrid, Lock, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { DashboardSite } from "@/db/dashboard";
@@ -22,6 +22,12 @@ const NAV = [
     label: "Visitors",
     icon: Users,
     match: ["/dashboard/visitors", "/dashboard/visitor"],
+  },
+  {
+    href: "/dashboard/sites",
+    label: "Sites",
+    icon: Globe,
+    match: ["/dashboard/sites"],
   },
 ] as const;
 

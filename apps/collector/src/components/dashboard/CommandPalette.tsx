@@ -174,6 +174,15 @@ export function CommandPalette({ sites }: { sites: DashboardSite[] }) {
         run: () => updateParams("/dashboard/visitors", {}),
       },
       {
+        id: "nav-sites",
+        group: "Navigation",
+        label: "Go to Sites & setup",
+        sub: "/dashboard/sites",
+        keywords: "sites domains snippet install verify notrack config",
+        icon: <Globe size={15} aria-hidden="true" />,
+        run: () => updateParams("/dashboard/sites", {}),
+      },
+      {
         id: "days-1",
         group: "Time window",
         label: "Window: Last 24 hours (Today)",
