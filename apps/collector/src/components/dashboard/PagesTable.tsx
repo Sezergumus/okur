@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -90,6 +90,7 @@ export function PagesTable({ siteId, days, pages }: PagesTableProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -112,6 +113,9 @@ export function PagesTable({ siteId, days, pages }: PagesTableProps) {
         kbNavRef.current = true;
         setSelectedIdx((prev) => (prev > 0 ? prev - 1 : sortedPages.length - 1));
       } else if (event.key === "Enter" && selectedIdx >= 0) {
+        if (target?.closest('a, button, summary, [role="button"], [role="tab"]')) {
+          return;
+        }
         const chosen = sortedPages[selectedIdx];
         if (chosen) {
           event.preventDefault();
@@ -150,12 +154,15 @@ export function PagesTable({ siteId, days, pages }: PagesTableProps) {
           onClick={() => toggleSort(col)}
         >
           <span>{label}</span>
-          {active &&
-            (sortDir === "desc" ? (
+          {active ? (
+            sortDir === "desc" ? (
               <ArrowDown size={11} aria-hidden="true" />
             ) : (
               <ArrowUp size={11} aria-hidden="true" />
-            ))}
+            )
+          ) : (
+            <ChevronsUpDown size={11} aria-hidden="true" style={{ opacity: 0.45 }} />
+          )}
         </button>
       </th>
     );
@@ -163,6 +170,20 @@ export function PagesTable({ siteId, days, pages }: PagesTableProps) {
 
   return (
     <div className="okur-table-wrap">
+      <div className="okur-outcome-key" aria-hidden="true">
+        <span>
+          <i className="okur-swatch" style={{ background: "var(--read)" }} />
+          Read
+        </span>
+        <span>
+          <i className="okur-swatch" style={{ background: "var(--skim)" }} />
+          Skimmed
+        </span>
+        <span>
+          <i className="okur-swatch" style={{ background: "var(--left-early)" }} />
+          Left early
+        </span>
+      </div>
       <table className="okur-table">
         <thead>
           <tr>
@@ -174,12 +195,13 @@ export function PagesTable({ siteId, days, pages }: PagesTableProps) {
             <SortHeader col="readPct" label="Read / skim / left" className="outcome" />
           </tr>
         </thead>
-        <tbody>
+        <tbody onMouseLeave={() => setSelectedIdx(-1)}>
           {sortedPages.map((row, idx) => {
             const total = row.readCount + row.skimCount + row.leftEarlyCount;
             const readPct = pct(row.readCount, total);
             const skimPct = pct(row.skimCount, total);
             const leftPct = total > 0 ? Math.max(0, 100 - readPct - skimPct) : 0;
+            const rowHref = hrefFor(row.path);
 
             return (
               <tr
@@ -188,10 +210,16 @@ export function PagesTable({ siteId, days, pages }: PagesTableProps) {
                   rowRefs.current[idx] = el;
                 }}
                 data-kb-selected={selectedIdx === idx ? "true" : undefined}
+                data-clickable="true"
                 onMouseEnter={() => setSelectedIdx(idx)}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest("a, button")) return;
+                  if (window.getSelection()?.toString()) return;
+                  router.push(rowHref);
+                }}
               >
                 <td>
-                  <Link href={hrefFor(row.path)} className="okur-post-cell">
+                  <Link href={rowHref} className="okur-post-cell">
                     {row.title ? (
                       <>
                         <span className="okur-post-title">{row.title}</span>
@@ -205,7 +233,7 @@ export function PagesTable({ siteId, days, pages }: PagesTableProps) {
                 <td className="num">{row.visitors.toLocaleString()}</td>
                 <td className="num opt">{row.views.toLocaleString()}</td>
                 <td className="num opt">{formatDuration(row.medianEngagedMs)}</td>
-                <td className="num opt">{row.words ? row.words.toLocaleString() : "–"}</td>
+                <td className="num opt">{row.words ? row.words.toLocaleString() : "-"}</td>
                 <td className="outcome">
                   <div className="okur-mini-outcome">
                     <div
@@ -218,7 +246,11 @@ export function PagesTable({ siteId, days, pages }: PagesTableProps) {
                       <span className="seg-left" style={{ width: `${leftPct}%` }} />
                     </div>
                     <span className="okur-mini-figures">
-                      <strong>{readPct}%</strong> · {skimPct}% · {leftPct}%
+                      <strong className="okur-fig-read">{readPct}%</strong>
+                      <span className="okur-fig-sep">·</span>
+                      <span className="okur-fig-skim">{skimPct}%</span>
+                      <span className="okur-fig-sep">·</span>
+                      <span>{leftPct}%</span>
                     </span>
                   </div>
                 </td>

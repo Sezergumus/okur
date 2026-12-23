@@ -37,9 +37,12 @@ export function CommandPalette({ sites }: { sites: DashboardSite[] }) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [pagesCache, setPagesCache] = useState<Record<string, CommandPalettePageItem[]>>({});
+  const [loadingPages, setLoadingPages] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const siteId = params.get("site") ?? sites[0]?.id ?? "";
   const days = params.get("days") ?? "30";
@@ -47,17 +50,23 @@ export function CommandPalette({ sites }: { sites: DashboardSite[] }) {
   const close = useCallback(() => {
     setOpen(false);
     setQuery("");
+    const prev = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (prev && prev.isConnected) {
+      queueMicrotask(() => prev.focus());
+    }
   }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
         e.preventDefault();
-        setOpen((prev) => {
-          const next = !prev;
-          if (!next) setQuery("");
-          return next;
-        });
+        if (open) {
+          close();
+        } else {
+          previousFocusRef.current = document.activeElement as HTMLElement | null;
+          setOpen(true);
+        }
         return;
       }
       if (e.key === "Escape" && open) {
@@ -67,6 +76,7 @@ export function CommandPalette({ sites }: { sites: DashboardSite[] }) {
     };
 
     const onOpenEvent = () => {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
       setOpen(true);
     };
 
@@ -80,18 +90,35 @@ export function CommandPalette({ sites }: { sites: DashboardSite[] }) {
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     setActiveIndex(0);
     queueMicrotask(() => inputRef.current?.focus());
 
     if (siteId && !pagesCache[siteId]) {
+      let cancelled = false;
+      setLoadingPages(true);
       void fetch(`/api/dashboard/search?site=${encodeURIComponent(siteId)}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((payload: { pages?: CommandPalettePageItem[] } | null) => {
-          if (payload?.pages) {
+          if (!cancelled && payload?.pages) {
             setPagesCache((prev) => ({ ...prev, [siteId]: payload.pages ?? [] }));
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setLoadingPages(false);
+        });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [open, siteId, pagesCache]);
 
@@ -353,6 +380,26 @@ export function CommandPalette({ sites }: { sites: DashboardSite[] }) {
     }
   });
 
+  const activeItem = filtered[activeIndex];
+  const activeOptionId = activeItem ? `okur-cmdk-opt-${activeIndex}` : undefined;
+
+  const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab" || !dialogRef.current) return;
+    const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+      'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    if (focusables.length === 0) return;
+    const first = focusables[0]!;
+    const last = focusables[focusables.length - 1]!;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   return (
     <div
       className="okur-cmdk-backdrop"
@@ -361,12 +408,25 @@ export function CommandPalette({ sites }: { sites: DashboardSite[] }) {
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div className="okur-cmdk-dialog" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div
+        ref={dialogRef}
+        className="okur-cmdk-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        onKeyDown={handleDialogKeyDown}
+      >
         <div className="okur-cmdk-input-row">
           <Search size={16} className="okur-muted" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="okur-cmdk-listbox"
+            aria-activedescendant={activeOptionId}
+            aria-autocomplete="list"
+            aria-label="Search commands and articles"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to article, filter window, switch theme, or export…"
@@ -391,20 +451,26 @@ export function CommandPalette({ sites }: { sites: DashboardSite[] }) {
           <kbd className="okur-kbd">Esc</kbd>
         </div>
 
-        <div ref={listRef} className="okur-cmdk-list" role="listbox">
+        <div id="okur-cmdk-listbox" ref={listRef} className="okur-cmdk-list" role="listbox">
           {grouped.length === 0 ? (
-            <p className="okur-cmdk-empty">No matching articles or commands.</p>
+            <p className="okur-cmdk-empty" role="status">
+              {loadingPages ? "Loading tracked articles…" : "No matching articles or commands."}
+            </p>
           ) : (
             grouped.map((g) => (
-              <div key={g.group} className="okur-cmdk-group">
-                <div className="okur-cmdk-group-label">{g.group}</div>
+              <div key={g.group} className="okur-cmdk-group" role="group" aria-label={g.group}>
+                <div className="okur-cmdk-group-label" aria-hidden="true">
+                  {g.group}
+                </div>
                 {g.entries.map(({ item, flatIdx }) => {
                   const isActive = flatIdx === activeIndex;
                   return (
                     <button
                       key={item.id}
+                      id={`okur-cmdk-opt-${flatIdx}`}
                       type="button"
                       role="option"
+                      tabIndex={-1}
                       aria-selected={isActive}
                       data-cmdk-active={isActive ? "true" : undefined}
                       className="okur-cmdk-item"

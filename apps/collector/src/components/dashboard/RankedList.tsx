@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ArrowUpRight, Filter, X } from "lucide-react";
 import Link from "next/link";
 import { EmptyMascot } from "./EmptyMascot";
 
@@ -8,6 +9,7 @@ export interface RankedRow {
   label: React.ReactNode;
   sub?: React.ReactNode;
   href?: string;
+  actionKind?: "navigate" | "filter";
   values: React.ReactNode[];
   /** Raw value the proportional bar is drawn from (usually visitors). */
   bar: number;
@@ -32,7 +34,7 @@ export function RankedList({
 
   return (
     <div className="okur-ranked" style={{ ["--metric-cols" as string]: columns.length - 1 }}>
-      <div className="okur-ranked-head">
+      <div className="okur-ranked-head" aria-hidden="true">
         {columns.map((c, i) => (
           <span key={c} className={i === 0 ? undefined : i === 1 ? "num" : "num opt"}>
             {c}
@@ -41,6 +43,17 @@ export function RankedList({
       </div>
       <ul>
         {rows.map((row) => {
+          const affordance =
+            row.href && row.actionKind === "navigate" ? (
+              <span className="okur-ranked-affordance" aria-hidden="true">
+                <ArrowUpRight size={13} />
+              </span>
+            ) : row.href && row.actionKind === "filter" ? (
+              <span className="okur-ranked-affordance" aria-hidden="true">
+                {row.active ? <X size={12} /> : <Filter size={11} />}
+              </span>
+            ) : null;
+
           const label = (
             <>
               <span
@@ -53,6 +66,7 @@ export function RankedList({
                 <span className="okur-ranked-main">{row.label}</span>
                 {row.sub && <span className="okur-ranked-sub">{row.sub}</span>}
               </span>
+              {affordance}
             </>
           );
           return (
@@ -63,17 +77,25 @@ export function RankedList({
               data-active={row.active ? "true" : undefined}
             >
               {row.href ? (
-                <Link href={row.href} className="okur-ranked-label">
+                <Link
+                  href={row.href}
+                  className="okur-ranked-label"
+                  aria-current={row.active ? "true" : undefined}
+                >
                   {label}
                 </Link>
               ) : (
                 <div className="okur-ranked-label">{label}</div>
               )}
-              {row.values.map((v, i) => (
-                <span key={i} className={i === 0 ? "num" : "num opt"}>
-                  {v}
-                </span>
-              ))}
+              {row.values.map((v, i) => {
+                const colLabel = columns[i + 1];
+                return (
+                  <span key={i} className={i === 0 ? "num" : "num opt"}>
+                    {v}
+                    {colLabel && <span className="okur-sr-only"> {colLabel.toLowerCase()}</span>}
+                  </span>
+                );
+              })}
             </li>
           );
         })}

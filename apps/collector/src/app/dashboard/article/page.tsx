@@ -12,7 +12,7 @@ import { TabbedPanel } from "@/components/dashboard/TabbedPanel";
 import { clampDays, getArticleDetail, listDashboardSites } from "@/db/dashboard";
 import { requireDashboardPageAccess } from "@/lib/dashboard-session";
 import { firstParam } from "@/lib/format";
-import { formatDuration } from "@/lib/reading";
+import { formatDuration, READ_FRACTION } from "@/lib/reading";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +50,16 @@ export default async function DashboardArticleDetailPage({
     summary.views > 0 ? Math.round((summary.reachedEndCount / summary.views) * 100) : 0;
   const estMinutes =
     summary.words && summary.words > 0 ? (summary.words / readingWpm).toFixed(1) : null;
-  const windowLabel = days === 1 ? "last 24 hours" : `last ${days} days`;
+  const readThresholdSec =
+    summary.words && summary.words > 0
+      ? Math.round(((READ_FRACTION * summary.words) / readingWpm) * 60)
+      : null;
+  const windowLabel = days === 1 ? "Last 24 hours" : `Last ${days} days`;
+  const activeDays = detail.daily.filter((pt) => pt.views > 0);
+  const avgDailyViews =
+    activeDays.length > 0
+      ? Math.round(activeDays.reduce((sum, pt) => sum + pt.views, 0) / activeDays.length)
+      : 0;
 
   return (
     <>
@@ -76,12 +85,30 @@ export default async function DashboardArticleDetailPage({
         days={days}
       />
 
-      <p className="okur-lede">
-        {summary.words && summary.words > 0
-          ? `${summary.words.toLocaleString()} words, about ${estMinutes} min at ${readingWpm} wpm.`
-          : "No word count recorded on this path."}{" "}
-        {summary.views.toLocaleString()} views in the {windowLabel}.
-      </p>
+      <dl className="okur-spec-ledger" aria-label="Article specification">
+        <div className="okur-spec-item">
+          <dt>Words</dt>
+          <dd>{summary.words && summary.words > 0 ? summary.words.toLocaleString() : "Not recorded"}</dd>
+        </div>
+        <div className="okur-spec-item">
+          <dt>Est. read</dt>
+          <dd>{estMinutes ? `${estMinutes} min @ ${readingWpm} wpm` : "Pending"}</dd>
+        </div>
+        <div className="okur-spec-item">
+          <dt>Read threshold</dt>
+          <dd>{readThresholdSec !== null ? `${formatDuration(readThresholdSec * 1000)} + end` : "End sentinel"}</dd>
+        </div>
+        <div className="okur-spec-item">
+          <dt>Sections tracked</dt>
+          <dd>{detail.sections.length > 0 ? `${detail.sections.length} headings` : "None yet"}</dd>
+        </div>
+        <div className="okur-spec-item">
+          <dt>Window</dt>
+          <dd>
+            {windowLabel} · {summary.views.toLocaleString()} views
+          </dd>
+        </div>
+      </dl>
 
       <section className="okur-kpi-strip" aria-label="Article metrics">
         <div className="okur-kpi">
@@ -89,7 +116,7 @@ export default async function DashboardArticleDetailPage({
           <div className="okur-kpi-value">{summary.visitors.toLocaleString()}</div>
           <div className="okur-kpi-sub">{summary.views.toLocaleString()} views</div>
         </div>
-        <div className="okur-kpi">
+        <div className="okur-kpi okur-kpi-hero">
           <div className="okur-kpi-label">Median engaged</div>
           <div className="okur-kpi-value">{formatDuration(summary.medianEngagedMs)}</div>
           <div className="okur-kpi-sub">P75 {formatDuration(summary.p75EngagedMs)}</div>
@@ -126,14 +153,22 @@ export default async function DashboardArticleDetailPage({
         <div className="okur-block-head">
           <h2 className="okur-block-title">Where readers slow down</h2>
           <span className="okur-block-note">
-            Median dwell per section. Tunnel width shows reader reach; click a row for P75.
+            Median dwell per section. Tunnel width shows reader reach; select a heading to inspect.
           </span>
         </div>
         <SectionMarginView sections={detail.sections} />
       </section>
 
       <div className="okur-grid okur-grid-split">
-        <DailyTrafficChart data={detail.daily} compact />
+        <DailyTrafficChart
+          data={detail.daily}
+          compact
+          referenceLine={
+            avgDailyViews > 0
+              ? { value: avgDailyViews, label: `Avg ${avgDailyViews}/${days === 1 ? "h" : "d"}` }
+              : undefined
+          }
+        />
         <TabbedPanel
           tabs={[
             {

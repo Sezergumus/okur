@@ -54,6 +54,7 @@ export default async function DashboardVisitorsPage({ searchParams }: VisitorsPa
       hash: v.hash,
       reads: v.reads,
       events: v.events,
+      lastTs: v.lastTs,
       href,
       cells: (
         <>

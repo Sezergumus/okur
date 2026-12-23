@@ -86,7 +86,7 @@ export function PageToolbar({
 
   const [optDays, setOptDays] = useState<DayWindow>(days);
   const [optSection, setOptSection] = useState<PathSectionFilter>(section);
-  const [rangeLabel, setRangeLabel] = useState<string>("");
+  const rangeLabel = formatUtcRange(optDays);
 
   useEffect(() => {
     setOptDays(days);
@@ -95,10 +95,6 @@ export function PageToolbar({
   useEffect(() => {
     setOptSection(section);
   }, [section]);
-
-  useEffect(() => {
-    setRangeLabel(formatUtcRange(optDays));
-  }, [optDays]);
 
   const navigate = (key: string, value: string | null) => {
     const next = new URLSearchParams(params.toString());
@@ -123,7 +119,9 @@ export function PageToolbar({
           <div className="okur-eyebrow-row">
             {eyebrow && <span className="okur-eyebrow">{eyebrow}</span>}
             {showDays && rangeLabel && (
-              <span className="okur-eyebrow okur-eyebrow-range">{rangeLabel}</span>
+              <span className="okur-eyebrow okur-eyebrow-range" suppressHydrationWarning>
+                {rangeLabel}
+              </span>
             )}
             {activeReaders !== undefined && (
               <span

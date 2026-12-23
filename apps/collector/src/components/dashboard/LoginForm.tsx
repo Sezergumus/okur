@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import { Lock } from "lucide-react";
+import { Eye, EyeOff, Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MascotStamp } from "./MascotStamp";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function LoginForm() {
   const router = useRouter();
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -41,11 +43,14 @@ export function LoginForm() {
   return (
     <main className="okur-login-shell">
       <div className="okur-login-card">
-        <div className="okur-login-brand">
-          <MascotStamp size={34} />
-          <span className="okur-wordmark">
-            <span className="okur-wordmark-mark">Okur</span>
-          </span>
+        <div className="okur-login-top">
+          <div className="okur-login-brand">
+            <MascotStamp size={34} />
+            <span className="okur-wordmark">
+              <span className="okur-wordmark-mark">Okur</span>
+            </span>
+          </div>
+          <ThemeToggle />
         </div>
         <h1 className="okur-login-title">Sign in to the reading ledger</h1>
         <p className="okur-field-help">
@@ -61,15 +66,30 @@ export function LoginForm() {
         <form onSubmit={handleSubmit} className="okur-login-form">
           <label className="okur-field">
             <span className="okur-field-label">Password</span>
-            <input
-              type="password"
-              className="okur-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              autoFocus
-              required
-            />
+            <span className="okur-password-wrap">
+              <input
+                type={showPassword ? "text" : "password"}
+                className="okur-input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                autoFocus
+                required
+              />
+              <button
+                type="button"
+                className="okur-password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? (
+                  <EyeOff size={15} aria-hidden="true" />
+                ) : (
+                  <Eye size={15} aria-hidden="true" />
+                )}
+              </button>
+            </span>
           </label>
           <button
             type="submit"

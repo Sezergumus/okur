@@ -62,6 +62,14 @@ export interface DailyPoint {
   visitors: number;
 }
 
+export interface RhythmCell {
+  dow: number;
+  hour: number;
+  views: number;
+  articleViews: number;
+  articleReads: number;
+}
+
 export interface PageRow {
   path: string;
   title: string | null;
@@ -149,6 +157,7 @@ export interface OverviewData {
     readRatePct: number | null;
   };
   daily: DailyPoint[];
+  rhythm: RhythmCell[];
   topPages: PageRow[];
   sources: SourceRow[];
   campaigns: CampaignRow[];
@@ -472,6 +481,7 @@ export async function getOverviewData(
     eventPropsRes,
     campaignsRes,
     entryExitRes,
+    rhythmRes,
   ] = await Promise.all([
     pool.query<{
       views: number;
@@ -732,6 +742,25 @@ export async function getOverviewData(
        GROUP BY path`,
       curFilter.params
     ),
+    pool.query<{
+      dow: number;
+      hour: number;
+      views: number;
+      article_views: number;
+      article_reads: number;
+    }>(
+      `SELECT
+         (EXTRACT(ISODOW FROM p.ts AT TIME ZONE 'UTC')::int - 1) AS dow,
+         EXTRACT(HOUR FROM p.ts AT TIME ZONE 'UTC')::int AS hour,
+         COUNT(*)::int AS views,
+         COUNT(*) FILTER (WHERE p.words IS NOT NULL AND p.words > 0)::int AS article_views,
+         COUNT(*) FILTER (WHERE ${readSql})::int AS article_reads
+       FROM pageviews p
+       WHERE p.site_id = $1 AND p.ts >= $2 ${curFilter.clause}
+       GROUP BY 1, 2
+       ORDER BY 1 ASC, 2 ASC`,
+      curFilter.params
+    ),
   ]);
 
   // Group event property breakdowns by event name -> key -> values
@@ -804,6 +833,13 @@ export async function getOverviewData(
       readRatePct: prevReadRatePct,
     },
     daily: dailyRes.rows,
+    rhythm: rhythmRes.rows.map((r) => ({
+      dow: r.dow,
+      hour: r.hour,
+      views: r.views,
+      articleViews: r.article_views,
+      articleReads: r.article_reads,
+    })),
     topPages: pagesRes.rows.map((r) => ({
       path: r.path,
       title: r.title,

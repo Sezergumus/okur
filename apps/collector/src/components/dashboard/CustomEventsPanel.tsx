@@ -73,53 +73,63 @@ export function CustomEventsPanel({
                 <span className="num opt">{ev.uniqueViews.toLocaleString()}</span>
               </div>
 
-              {isOpen && (
-                <div className="okur-event-props-panel">
-                  <div className="okur-event-props-head">
-                    <span>Property distribution</span>
-                    <Link href={filterHrefs[ev.name] ?? "/dashboard"} className="okur-btn okur-btn-compact">
-                      <Filter size={11} aria-hidden="true" />
-                      {isFiltered ? "Clear event filter" : "Filter overview"}
-                    </Link>
-                  </div>
-
-                  {ev.propBreakdowns.length === 0 ? (
-                    <p className="okur-muted" style={{ margin: 0, fontSize: "0.75rem" }}>
-                      Triggered without custom properties.
-                    </p>
-                  ) : (
-                    <div className="okur-event-props-groups">
-                      {ev.propBreakdowns.map((group) => {
-                        const groupTotal = group.values.reduce((sum, v) => sum + v.count, 0) || 1;
-                        return (
-                          <div key={group.key} className="okur-event-prop-group">
-                            <div className="okur-event-prop-key">{group.key}</div>
-                            <ul className="okur-event-prop-values">
-                              {group.values.map((val) => {
-                                const pct = Math.round((val.count / groupTotal) * 100);
-                                return (
-                                  <li key={val.value} className="okur-event-prop-row">
-                                    <span className="okur-mono">{val.value}</span>
-                                    <span className="okur-event-prop-bar-wrap" aria-hidden="true">
-                                      <span
-                                        className="okur-event-prop-bar"
-                                        style={{ width: `${Math.max(3, pct)}%` }}
-                                      />
-                                    </span>
-                                    <span className="okur-mono okur-muted">
-                                      {val.count} ({pct}%)
-                                    </span>
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          </div>
-                        );
-                      })}
+              <div
+                className="okur-event-props-wrap"
+                data-open={isOpen ? "true" : "false"}
+                aria-hidden={!isOpen}
+              >
+                <div className="okur-event-props-inner">
+                  <div className="okur-event-props-panel">
+                    <div className="okur-event-props-head">
+                      <span>Property distribution</span>
+                      <Link
+                        href={filterHrefs[ev.name] ?? "/dashboard"}
+                        className="okur-btn okur-btn-compact"
+                        tabIndex={isOpen ? undefined : -1}
+                      >
+                        <Filter size={11} aria-hidden="true" />
+                        {isFiltered ? "Clear event filter" : "Filter overview"}
+                      </Link>
                     </div>
-                  )}
+
+                    {ev.propBreakdowns.length === 0 ? (
+                      <p className="okur-muted" style={{ margin: 0, fontSize: "0.75rem" }}>
+                        Triggered without custom properties.
+                      </p>
+                    ) : (
+                      <div className="okur-event-props-groups">
+                        {ev.propBreakdowns.map((group) => {
+                          const groupTotal = group.values.reduce((sum, v) => sum + v.count, 0) || 1;
+                          return (
+                            <div key={group.key} className="okur-event-prop-group">
+                              <div className="okur-event-prop-key">{group.key}</div>
+                              <ul className="okur-event-prop-values">
+                                {group.values.map((val) => {
+                                  const pct = Math.round((val.count / groupTotal) * 100);
+                                  return (
+                                    <li key={val.value} className="okur-event-prop-row">
+                                      <span className="okur-mono">{val.value}</span>
+                                      <span className="okur-event-prop-bar-wrap" aria-hidden="true">
+                                        <span
+                                          className="okur-event-prop-bar"
+                                          style={{ width: `${Math.max(3, pct)}%` }}
+                                        />
+                                      </span>
+                                      <span className="okur-mono okur-muted">
+                                        {val.count} ({pct}%)
+                                      </span>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              )}
+              </div>
             </li>
           );
         })}

@@ -127,30 +127,51 @@ export default async function DashboardVisitorPage({ searchParams }: VisitorPage
 
       <div className="okur-profile">
         <aside className="okur-profile-card">
-          <VisitorAvatar hash={hash} size={88} />
-          <div className="okur-profile-id">
-            <span className="okur-visitor-code">{visitorCode(hash)}</span>
-            <span className="okur-muted">{formatLongDay(pageviews[0]!.ts)}</span>
+          <div className="okur-profile-top">
+            <VisitorAvatar hash={hash} size={74} />
+            <div className="okur-profile-id">
+              <span className="okur-visitor-code">{visitorCode(hash)}</span>
+              <span className="okur-muted">{formatLongDay(pageviews[0]!.ts)}</span>
+            </div>
           </div>
 
-          <ul className="okur-profile-facts">
-            <li>
-              <CountryFlag code={detail.country} />
-              {countryName(detail.country)}
-            </li>
-            <li>
-              <DeviceIcon device={detail.device} />
-              {deviceLabel(detail.device)}
-            </li>
-            <li>
-              <OsIcon os={detail.os} />
-              {detail.os}
-            </li>
-            <li>
-              <BrowserIcon browser={detail.browser} />
-              {detail.browser}
-            </li>
-          </ul>
+          <dl className="okur-profile-ledger">
+            <div>
+              <dt>Location</dt>
+              <dd>
+                <CountryFlag code={detail.country} />
+                {countryName(detail.country)}
+              </dd>
+            </div>
+            <div>
+              <dt>Device</dt>
+              <dd>
+                <DeviceIcon device={detail.device} />
+                {deviceLabel(detail.device)}
+              </dd>
+            </div>
+            <div>
+              <dt>System</dt>
+              <dd>
+                <OsIcon os={detail.os} />
+                {detail.os}
+              </dd>
+            </div>
+            <div>
+              <dt>Browser</dt>
+              <dd>
+                <BrowserIcon browser={detail.browser} />
+                {detail.browser}
+              </dd>
+            </div>
+            <div>
+              <dt>First entry</dt>
+              <dd>
+                <SourceIcon source={pageviews[0]!.source} />
+                {pageviews[0]!.source}
+              </dd>
+            </div>
+          </dl>
 
           <dl className="okur-profile-stats">
             <div>
@@ -185,7 +206,7 @@ export default async function DashboardVisitorPage({ searchParams }: VisitorPage
           </p>
         </aside>
 
-        <section className="okur-timeline" aria-label="Activity">
+        <section className="okur-timeline okur-timeline-connected" aria-label="Activity">
           <ol>
             {timeline.map((item, i) => {
               if (item.kind === "session") {
@@ -203,8 +224,8 @@ export default async function DashboardVisitorPage({ searchParams }: VisitorPage
                 const campaign = [pv.utmSource, pv.utmMedium, pv.utmCampaign].filter(Boolean).join(" / ");
                 return (
                   <li key={`a-${i}`} className="okur-tl-item">
-                    <span className="okur-tl-icon">
-                      <LogIn size={15} aria-hidden="true" />
+                    <span className="okur-tl-icon" data-tone="arrival">
+                      <LogIn size={14} aria-hidden="true" />
                     </span>
                     <div className="okur-tl-body">
                       <div className="okur-tl-line">
@@ -230,8 +251,11 @@ export default async function DashboardVisitorPage({ searchParams }: VisitorPage
                 const pv = item.pv;
                 return (
                   <li key={`v-${i}`} className="okur-tl-item">
-                    <span className="okur-tl-icon">
-                      <Eye size={15} aria-hidden="true" />
+                    <span
+                      className="okur-tl-icon"
+                      data-tone={pv.outcome ?? "view"}
+                    >
+                      <Eye size={14} aria-hidden="true" />
                     </span>
                     <div className="okur-tl-body">
                       <div className="okur-tl-line">
@@ -268,8 +292,8 @@ export default async function DashboardVisitorPage({ searchParams }: VisitorPage
               const props = Object.entries(ev.props);
               return (
                 <li key={`e-${i}`} className="okur-tl-item">
-                  <span className="okur-tl-icon">
-                    <MousePointerClick size={15} aria-hidden="true" />
+                  <span className="okur-tl-icon" data-tone="event">
+                    <MousePointerClick size={14} aria-hidden="true" />
                   </span>
                   <div className="okur-tl-body">
                     {props.length > 0 ? (

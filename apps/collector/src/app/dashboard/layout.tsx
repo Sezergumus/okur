@@ -24,13 +24,18 @@ export default async function DashboardLayout({
 
   return (
     <div className="okur-app">
+      <a href="#main-content" className="okur-skip-link">
+        Skip to content
+      </a>
       <Suspense fallback={<aside className="okur-sidebar" />}>
         <Sidebar sites={sites} mode={dashboardMode} />
       </Suspense>
       <Suspense fallback={null}>
         <CommandPalette sites={sites} />
       </Suspense>
-      <div className="okur-main">{children}</div>
+      <main id="main-content" className="okur-main">
+        {children}
+      </main>
     </div>
   );
 }

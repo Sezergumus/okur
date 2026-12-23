@@ -4,6 +4,7 @@
 import { BookOpen, Globe, LayoutGrid, Lock, LogOut, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import type { DashboardSite } from "@/db/dashboard";
 import type { DashboardMode } from "@/lib/dashboard-guard";
 import { MascotStamp } from "./MascotStamp";
@@ -42,6 +43,15 @@ export function Sidebar({
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
+  const [shortcutLabel, setShortcutLabel] = useState("⌘K");
+
+  useEffect(() => {
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+    const platform = nav.userAgentData?.platform || navigator.platform || navigator.userAgent || "";
+    if (!/mac|iphone|ipad|ipod/i.test(platform)) {
+      setShortcutLabel("Ctrl K");
+    }
+  }, []);
 
   const handleLogout = async () => {
     await fetch("/api/dashboard/auth", { method: "DELETE" }).catch(() => {});
@@ -95,7 +105,7 @@ export function Sidebar({
         >
           <Search size={14} aria-hidden="true" />
           <span>Jump or filter…</span>
-          <kbd className="okur-kbd">⌘K</kbd>
+          <kbd className="okur-kbd">{shortcutLabel}</kbd>
         </button>
       </div>
 

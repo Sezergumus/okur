@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CustomEventsPanel } from "@/components/dashboard/CustomEventsPanel";
-import { DailyTrafficChart } from "@/components/dashboard/DailyTrafficChart";
+import { DailyTrafficChart, type ChartHighlightBand } from "@/components/dashboard/DailyTrafficChart";
 import { EmptyMascot } from "@/components/dashboard/EmptyMascot";
 import {
   BrowserIcon,
@@ -15,6 +15,7 @@ import {
 } from "@/components/dashboard/icons";
 import { PageToolbar } from "@/components/dashboard/PageToolbar";
 import { RankedList, type RankedRow } from "@/components/dashboard/RankedList";
+import { ReadingRhythmHeatmap } from "@/components/dashboard/ReadingRhythmHeatmap";
 import { TabbedPanel } from "@/components/dashboard/TabbedPanel";
 import {
   clampDays,
@@ -190,6 +191,7 @@ pnpm db:seed-demo`}
       icon: icon(r.label),
       label: label(r.label),
       href: toggleFilterHref(filterKey, r.label),
+      actionKind: "filter",
       active: filters[filterKey] === r.label,
       values: [r.visitors.toLocaleString(), r.views.toLocaleString()],
       bar: r.visitors,
@@ -198,8 +200,22 @@ pnpm db:seed-demo`}
   const pageRows: RankedRow[] = data.topPages.map((p) => {
     const outcomes = p.readCount + p.skimCount + p.leftEarlyCount;
     const isArticle = p.words !== null && p.words > 0 && outcomes > 0;
+    const readPct = isArticle ? Math.round((p.readCount / outcomes) * 100) : 0;
+    const skimPct = isArticle ? Math.round((p.skimCount / outcomes) * 100) : 0;
+    const leftPct = isArticle ? Math.max(0, 100 - readPct - skimPct) : 0;
     const readBadge = isArticle ? (
-      <span className="okur-mark">{Math.round((p.readCount / outcomes) * 100)}% read</span>
+      <span className="okur-inline-outcome">
+        <span
+          className="okur-micro-bar"
+          aria-hidden="true"
+          title={`Read ${readPct}% · Skimmed ${skimPct}% · Left ${leftPct}%`}
+        >
+          <span className="seg-read" style={{ width: `${readPct}%` }} />
+          <span className="seg-skim" style={{ width: `${skimPct}%` }} />
+          <span className="seg-left" style={{ width: `${leftPct}%` }} />
+        </span>
+        <span className="okur-mark">{readPct}% read</span>
+      </span>
     ) : null;
 
     return {
@@ -218,6 +234,7 @@ pnpm db:seed-demo`}
         readBadge ?? undefined
       ),
       href: articleHref(activeSite.id, p.path, days),
+      actionKind: "navigate",
       values: [
         p.visitors.toLocaleString(),
         p.views.toLocaleString(),
@@ -237,6 +254,7 @@ pnpm db:seed-demo`}
       ),
       sub: r.title ? r.path : undefined,
       href: articleHref(activeSite.id, r.path, days),
+      actionKind: "navigate",
       values: [r.visitors.toLocaleString(), r.count.toLocaleString()],
       bar: r.visitors,
     }));
@@ -246,6 +264,7 @@ pnpm db:seed-demo`}
     icon: <SourceIcon source={s.name} />,
     label: s.name,
     href: toggleFilterHref("source", s.name),
+    actionKind: "filter",
     active: filters.source === s.name,
     values: [s.visitors.toLocaleString(), s.views.toLocaleString()],
     bar: s.visitors,
@@ -275,6 +294,7 @@ pnpm db:seed-demo`}
       label: c.campaign ?? <span className="okur-muted">(no campaign)</span>,
       sub: [c.source, c.medium].filter(Boolean).join(" / ") || undefined,
       href,
+      actionKind: "filter",
       active: isMatched,
       values: [c.visitors.toLocaleString(), c.views.toLocaleString()],
       bar: c.visitors,
@@ -343,6 +363,37 @@ pnpm db:seed-demo`}
       : null;
 
   const windowPhrase = days === 1 ? "Last 24 hours" : `Last ${days} days`;
+  const activeBuckets = data.daily.filter((pt) => pt.views > 0);
+  const avgBucketViews =
+    activeBuckets.length > 0
+      ? Math.round(activeBuckets.reduce((sum, pt) => sum + pt.views, 0) / activeBuckets.length)
+      : 0;
+  const chartBands: ChartHighlightBand[] = [];
+  if (avgBucketViews > 0 && data.daily.length >= 5) {
+    const topBucket = data.daily.reduce(
+      (best, pt) => (pt.views > best.views ? pt : best),
+      data.daily[0]!
+    );
+    if (topBucket.views >= Math.max(avgBucketViews * 1.35, avgBucketViews + 6)) {
+      chartBands.push({
+        startDay: topBucket.day,
+        label: `Traffic spike (${topBucket.views.toLocaleString()} views)`,
+        tone: "event",
+      });
+    }
+  }
+  const viewsDelta =
+    data.previousTotals.views > 0
+      ? (() => {
+          const pct = Math.round(
+            ((data.totals.views - data.previousTotals.views) / data.previousTotals.views) * 100
+          );
+          return {
+            label: `${pct > 0 ? "+" : ""}${pct}% vs prev`,
+            trend: (pct > 0 ? "up" : pct < 0 ? "down" : "flat") as "up" | "down" | "flat",
+          };
+        })()
+      : null;
 
   return (
     <>
@@ -361,7 +412,12 @@ pnpm db:seed-demo`}
         <div className="okur-filter-bar" role="region" aria-label="Active filters">
           <span className="okur-filter-bar-label">Filtered by</span>
           {activeChips.map((chip) => (
-            <Link key={chip.key} href={chip.clearHref} className="okur-filter-chip">
+            <Link
+              key={chip.key}
+              href={chip.clearHref}
+              className="okur-filter-chip"
+              aria-label={`Remove filter ${chip.label}`}
+            >
               <span>{chip.label}</span>
               <X size={12} aria-hidden="true" />
             </Link>
@@ -403,7 +459,7 @@ pnpm db:seed-demo`}
           <div className="okur-kpi-sub">New after 30 min idle</div>
         </div>
 
-        <div className="okur-kpi">
+        <div className="okur-kpi okur-kpi-hero">
           <div className="okur-kpi-label">
             <span>Read rate</span>
             <DeltaBadge
@@ -413,7 +469,7 @@ pnpm db:seed-demo`}
             />
           </div>
           <div className="okur-kpi-value">
-            {data.totals.readRatePct !== null ? `${data.totals.readRatePct}%` : "–"}
+            {data.totals.readRatePct !== null ? `${data.totals.readRatePct}%` : "-"}
           </div>
           <div className="okur-kpi-sub">
             {data.totals.articleViews > 0
@@ -435,10 +491,21 @@ pnpm db:seed-demo`}
         </div>
       </section>
 
-      <DailyTrafficChart data={data.daily} />
+      <DailyTrafficChart
+        data={data.daily}
+        periodSummary={`${data.totals.views.toLocaleString()} views · ${data.totals.visitors.toLocaleString()} visitors`}
+        periodDelta={viewsDelta}
+        referenceLine={
+          avgBucketViews > 0
+            ? { value: avgBucketViews, label: `Avg ${avgBucketViews}/${days === 1 ? "h" : "d"}` }
+            : undefined
+        }
+        bands={chartBands}
+      />
 
       <div className="okur-grid okur-grid-split">
         <TabbedPanel
+          ariaLabel="Pages views"
           tabs={[
             {
               value: "top",
@@ -470,6 +537,7 @@ pnpm db:seed-demo`}
           ]}
         />
         <TabbedPanel
+          ariaLabel="Traffic sources"
           note="Click a row to filter"
           tabs={[
             {
@@ -494,6 +562,7 @@ pnpm db:seed-demo`}
 
       <div className="okur-grid okur-grid-3">
         <TabbedPanel
+          note="Click a row to filter"
           tabs={[
             {
               value: "countries",
@@ -513,6 +582,8 @@ pnpm db:seed-demo`}
           ]}
         />
         <TabbedPanel
+          ariaLabel="Client environments"
+          note="Click a row to filter"
           tabs={[
             {
               value: "devices",
@@ -572,6 +643,8 @@ pnpm db:seed-demo`}
           ]}
         />
       </div>
+
+      <ReadingRhythmHeatmap cells={data.rhythm} windowLabel={windowPhrase} />
     </>
   );
 }

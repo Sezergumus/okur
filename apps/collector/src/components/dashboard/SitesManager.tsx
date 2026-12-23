@@ -31,10 +31,17 @@ type RightTab = "setup" | "edit";
 type SnippetTab = "html" | "next" | "npm" | "article";
 
 interface SectionDraft {
+  _key: string;
   id: string;
   label: string;
   prefix: string;
   isArticle: boolean;
+}
+
+let draftCounter = 0;
+function nextDraftKey(): string {
+  draftCounter += 1;
+  return `sec-${draftCounter}`;
 }
 
 interface VerifyResponse {
@@ -48,6 +55,7 @@ interface VerifyResponse {
 
 function toSectionDrafts(sections: SiteSectionConfig[]): SectionDraft[] {
   return sections.map((s) => ({
+    _key: nextDraftKey(),
     id: s.id,
     label: s.label,
     prefix: s.prefix,
@@ -104,6 +112,13 @@ export function SitesManager({
   const [verifying, setVerifying] = useState<"check" | "send_test" | null>(null);
   const [verifyResult, setVerifyResult] = useState<VerifyResponse | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
+  const [confirmShareAction, setConfirmShareAction] = useState<"rotate" | "revoke" | null>(null);
+
+  useEffect(() => {
+    if (!confirmShareAction) return;
+    const timer = window.setTimeout(() => setConfirmShareAction(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [confirmShareAction]);
 
   useEffect(() => {
     if (!initialCollectorHost && typeof window !== "undefined") {
@@ -133,9 +148,12 @@ export function SitesManager({
     setFormName("");
     setFormDomains("");
     setFormWpm("230");
-    setFormSections([{ id: "blog", label: "Blog", prefix: "/blog", isArticle: true }]);
+    setFormSections([
+      { _key: nextDraftKey(), id: "blog", label: "Blog", prefix: "/blog", isArticle: true },
+    ]);
     setFormError(null);
     setFormNotice(null);
+    setConfirmShareAction(null);
     setRightTab("edit");
   };
 
@@ -144,11 +162,14 @@ export function SitesManager({
     setIsCreating(false);
     setRightTab("setup");
     setVerifyResult(null);
+    setFormError(null);
+    setConfirmShareAction(null);
   };
 
   const openEditFor = (site: DashboardSite) => {
     setSelectedId(site.id);
     loadSiteIntoForm(site);
+    setConfirmShareAction(null);
     setRightTab("edit");
   };
 
@@ -263,8 +284,14 @@ export function SitesManager({
 
   const handleShareAction = async (action: "rotate" | "revoke") => {
     if (!selectedSite || !writable || shareBusy) return;
+    if (selectedSite.shareToken && confirmShareAction !== action) {
+      setConfirmShareAction(action);
+      return;
+    }
+    setConfirmShareAction(null);
     setShareBusy(true);
     setFormError(null);
+    setFormNotice(null);
     try {
       const res = await fetch("/api/dashboard/sites/share", {
         method: "POST",
@@ -281,6 +308,13 @@ export function SitesManager({
         prev.map((item) =>
           item.id === selectedSite.id ? { ...item, shareToken: nextToken } : item
         )
+      );
+      setFormNotice(
+        action === "revoke"
+          ? `Revoked public share link for "${selectedSite.id}".`
+          : selectedSite.shareToken
+            ? `Rotated public share link for "${selectedSite.id}". Previous URL is no longer valid.`
+            : `Enabled public share link for "${selectedSite.id}".`
       );
       router.refresh();
     } catch {
@@ -362,6 +396,10 @@ export function SitesManager({
                   key={site.id}
                   className="okur-site-card"
                   data-selected={isSelected ? "true" : undefined}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("button, a")) return;
+                    openSetupFor(site);
+                  }}
                 >
                   <div className="okur-site-card-top">
                     <div>
@@ -414,21 +452,40 @@ export function SitesManager({
       <section className="okur-block okur-sites-detail-panel">
         {selectedSite && !isCreating && (
           <div className="okur-sites-tab-bar">
-            <div className="okur-segmented" role="tablist" aria-label="Site panel mode">
+            <div
+              className="okur-segmented"
+              role="tablist"
+              aria-label="Site panel mode"
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                  e.preventDefault();
+                  if (rightTab === "setup") {
+                    loadSiteIntoForm(selectedSite);
+                    setRightTab("edit");
+                  } else {
+                    setRightTab("setup");
+                  }
+                }
+              }}
+            >
               <button
+                id="okur-tab-setup"
                 type="button"
                 role="tab"
                 aria-selected={rightTab === "setup"}
-                aria-pressed={rightTab === "setup"}
+                aria-controls="okur-panel-setup"
+                tabIndex={rightTab === "setup" ? 0 : -1}
                 onClick={() => setRightTab("setup")}
               >
                 Install &amp; Verify
               </button>
               <button
+                id="okur-tab-edit"
                 type="button"
                 role="tab"
                 aria-selected={rightTab === "edit"}
-                aria-pressed={rightTab === "edit"}
+                aria-controls="okur-panel-edit"
+                tabIndex={rightTab === "edit" ? 0 : -1}
                 onClick={() => {
                   loadSiteIntoForm(selectedSite);
                   setRightTab("edit");
@@ -443,6 +500,12 @@ export function SitesManager({
           </div>
         )}
 
+        {formError && (
+          <div className="okur-banner okur-banner-err" role="alert">
+            {formError}
+          </div>
+        )}
+
         {formNotice && (
           <div className="okur-banner okur-banner-ok" role="status">
             <Check size={14} aria-hidden="true" />
@@ -451,7 +514,12 @@ export function SitesManager({
         )}
 
         {rightTab === "setup" && selectedSite && !isCreating ? (
-          <div className="okur-setup-stack">
+          <div
+            id="okur-panel-setup"
+            role="tabpanel"
+            aria-labelledby="okur-tab-setup"
+            className="okur-setup-stack"
+          >
             <div className="okur-setup-section">
               <div className="okur-setup-head">
                 <h2 className="okur-block-title">1. Install tracker snippet</h2>
@@ -467,30 +535,49 @@ export function SitesManager({
                 </label>
               </div>
 
-              <div className="okur-snippet-tabs" role="tablist" aria-label="Snippet format">
-                {(
-                  [
-                    ["html", "HTML / Astro"],
-                    ["next", "Next.js"],
-                    ["npm", "npm (okur)"],
-                    ["article", "Article markup"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={snippetTab === key}
-                    className="okur-snippet-tab"
-                    onClick={() => setSnippetTab(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div className="okur-snippet-bar">
+                <div
+                  className="okur-snippet-tabs"
+                  role="tablist"
+                  aria-label="Snippet format"
+                  onKeyDown={(e) => {
+                    const order: SnippetTab[] = ["html", "next", "npm", "article"];
+                    const cur = order.indexOf(snippetTab);
+                    if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      setSnippetTab(order[(cur + 1) % order.length]!);
+                    } else if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      setSnippetTab(order[(cur - 1 + order.length) % order.length]!);
+                    }
+                  }}
+                >
+                  {(
+                    [
+                      ["html", "HTML / Astro"],
+                      ["next", "Next.js"],
+                      ["npm", "npm (okur)"],
+                      ["article", "Article markup"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      id={`okur-snippet-tab-${key}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={snippetTab === key}
+                      aria-controls="okur-snippet-panel"
+                      tabIndex={snippetTab === key ? 0 : -1}
+                      className="okur-snippet-tab"
+                      onClick={() => setSnippetTab(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   className="okur-btn okur-btn-compact"
-                  style={{ marginLeft: "auto" }}
                   onClick={() => copyText(`snippet-${snippetTab}`, snippets[snippetTab])}
                 >
                   {copiedKey === `snippet-${snippetTab}` ? (
@@ -505,7 +592,14 @@ export function SitesManager({
                 </button>
               </div>
 
-              <pre className="okur-code okur-snippet-pre">{snippets[snippetTab]}</pre>
+              <pre
+                id="okur-snippet-panel"
+                role="tabpanel"
+                aria-labelledby={`okur-snippet-tab-${snippetTab}`}
+                className="okur-code okur-snippet-pre"
+              >
+                {snippets[snippetTab]}
+              </pre>
             </div>
 
             <div className="okur-setup-section">
@@ -612,6 +706,11 @@ export function SitesManager({
                           <button
                             type="button"
                             className="okur-btn okur-btn-compact"
+                            aria-label={
+                              copiedKey === `optout-${domain}`
+                                ? `Copied exclude URL for ${domain}`
+                                : `Copy exclude URL for ${domain}`
+                            }
                             onClick={() => copyText(`optout-${domain}`, disableUrl)}
                           >
                             {copiedKey === `optout-${domain}` ? (
@@ -674,6 +773,11 @@ export function SitesManager({
                     <button
                       type="button"
                       className="okur-btn okur-btn-compact"
+                      aria-label={
+                        copiedKey === "share-url"
+                          ? "Copied public share URL"
+                          : "Copy public share URL"
+                      }
                       onClick={() =>
                         copyText(
                           "share-url",
@@ -691,19 +795,19 @@ export function SitesManager({
                       <>
                         <button
                           type="button"
-                          className="okur-btn okur-btn-compact"
+                          className={`okur-btn okur-btn-compact ${confirmShareAction === "rotate" ? "okur-btn-danger" : ""}`}
                           disabled={shareBusy}
                           onClick={() => handleShareAction("rotate")}
                         >
-                          Rotate
+                          {confirmShareAction === "rotate" ? "Confirm rotate?" : "Rotate"}
                         </button>
                         <button
                           type="button"
-                          className="okur-btn okur-btn-compact"
+                          className="okur-btn okur-btn-compact okur-btn-danger"
                           disabled={shareBusy}
                           onClick={() => handleShareAction("revoke")}
                         >
-                          Revoke
+                          {confirmShareAction === "revoke" ? "Confirm revoke?" : "Revoke"}
                         </button>
                       </>
                     )}
@@ -717,7 +821,13 @@ export function SitesManager({
             </div>
           </div>
         ) : (
-          <form className="okur-site-form" onSubmit={handleSave}>
+          <form
+            id="okur-panel-edit"
+            role={selectedSite && !isCreating ? "tabpanel" : undefined}
+            aria-labelledby={selectedSite && !isCreating ? "okur-tab-edit" : undefined}
+            className="okur-site-form"
+            onSubmit={handleSave}
+          >
             <div className="okur-block-head" style={{ marginBottom: 14 }}>
               <h2 className="okur-block-title">
                 {isCreating ? "Add a new site" : `Edit site: ${formId}`}
@@ -735,12 +845,6 @@ export function SitesManager({
                 </button>
               )}
             </div>
-
-            {formError && (
-              <div className="okur-banner okur-banner-err" role="alert">
-                {formError}
-              </div>
-            )}
 
             <div className="okur-form-grid">
               <label className="okur-field">
@@ -820,7 +924,7 @@ export function SitesManager({
                     onClick={() =>
                       setFormSections((prev) => [
                         ...prev,
-                        { id: "", label: "", prefix: "/", isArticle: false },
+                        { _key: nextDraftKey(), id: "", label: "", prefix: "/", isArticle: false },
                       ])
                     }
                   >
@@ -837,7 +941,7 @@ export function SitesManager({
               {formSections.length > 0 && (
                 <div className="okur-sections-editor">
                   {formSections.map((sec, idx) => (
-                    <div key={idx} className="okur-section-row">
+                    <div key={sec._key} className="okur-section-row">
                       <input
                         type="text"
                         className="okur-input okur-input-sm okur-mono"

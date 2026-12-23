@@ -120,7 +120,7 @@ export default async function PublicSharePage({ params, searchParams }: SharePag
         </div>
 
         <div className="okur-share-controls">
-          <div className="okur-segmented" role="navigation" aria-label="Time window">
+          <nav className="okur-segmented" aria-label="Time window">
             {WINDOW_OPTIONS.map((opt) => (
               <Link
                 key={opt.value}
@@ -132,7 +132,7 @@ export default async function PublicSharePage({ params, searchParams }: SharePag
                 {opt.label}
               </Link>
             ))}
-          </div>
+          </nav>
           <ThemeToggle />
         </div>
       </header>
