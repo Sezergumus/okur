@@ -106,6 +106,18 @@ describe.skipIf(!hasDb)("collector end-to-end with Postgres", () => {
     expect(res.status).toBe(413);
   });
 
+  it("stores titles, sections, and props containing characters PostgreSQL rejects", async () => {
+    const id = crypto.randomUUID();
+    const send = (payload: object) =>
+      ingestPost(buildRequest(JSON.stringify({ s: testSiteId, id, ...payload })));
+    const odd = "a\u0000b\ud800";
+    expect((await send({ t: "pv", p: "/blog/odd", ti: odd })).status).toBe(204);
+    expect(
+      (await send({ t: "eng", em: 100, ms: 10, re: false, sec: [["constructor", 100, odd]] })).status
+    ).toBe(204);
+    expect((await send({ t: "ev", n: "odd", pr: { k: odd } })).status).toBe(204);
+  });
+
   it("silently drops bot user agents with 204 and writes no row", async () => {
     const id = crypto.randomUUID();
     const res = await ingestPost(

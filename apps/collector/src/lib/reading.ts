@@ -119,7 +119,8 @@ export function mergeEngagement(
     if (!nextSections) nextSections = {};
     for (const sec of incoming.sections) {
       const cappedSecMs = Math.min(sec.ms, nextEngagedMs);
-      const prev = nextSections[sec.id];
+      // Heading IDs such as "constructor" must not resolve to Object.prototype members.
+      const prev = Object.hasOwn(nextSections, sec.id) ? nextSections[sec.id] : undefined;
       const nextSecWords =
         sec.words && sec.words > 0 ? Math.max(prev?.words ?? 0, sec.words) : prev?.words;
       nextSections[sec.id] = {

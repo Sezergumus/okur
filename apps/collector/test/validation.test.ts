@@ -6,6 +6,7 @@ import {
   parseCollectorPayload,
   parseCountryHeader,
   parseOriginHost,
+  readBodyLimited,
 } from "@/lib/validation";
 
 const SAMPLE_UUID = "550e8400-e29b-41d4-a716-446655440000";
@@ -129,6 +130,46 @@ describe("parseCollectorPayload", () => {
     }
   });
 
+  it("skips unusable sections instead of losing the whole engagement update", () => {
+    const sec: unknown[] = Array.from({ length: 90 }, (_, i) => [`s${i}`, 10]);
+    sec[1] = ["has space", 10];
+    sec[2] = ["__proto__", 10];
+    const result = parseCollectorPayload(
+      JSON.stringify({ t: "eng", s: "example-blog", id: SAMPLE_UUID, em: 10, ms: 5, re: false, sec }),
+      "example.com"
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok && result.payload.type === "eng") {
+      expect(result.payload.sections).toHaveLength(78);
+    }
+  });
+
+  it("removes characters PostgreSQL cannot store", () => {
+    const pv = parseCollectorPayload(
+      JSON.stringify({
+        t: "pv",
+        s: "example-blog",
+        id: SAMPLE_UUID,
+        p: "/a\u0000b",
+        ti: `${"x".repeat(159)}\u{1F600}`,
+      }),
+      "example.com"
+    );
+    expect(pv).toMatchObject({ ok: true, payload: { path: "/a b", title: "x".repeat(159) } });
+
+    const ev = parseCollectorPayload(
+      JSON.stringify({ t: "ev", s: "example-blog", n: "e", pr: { k: "a\u0000b\ud800" } }),
+      "example.com"
+    );
+    expect(ev).toMatchObject({ ok: true, payload: { props: { k: "a b" } } });
+  });
+
+  it("stops reading a body once it exceeds the limit", async () => {
+    const make = (body: string) => new Request("http://localhost/", { method: "POST", body });
+    expect(await readBodyLimited(make("héllo"), 6)).toBe("héllo");
+    expect(await readBodyLimited(make("héllo!"), 6)).toBeNull();
+  });
+
   it("rejects invalid UUID, out-of-range scroll, and malformed custom event names", () => {
     expect(
       parseCollectorPayload(
@@ -156,6 +197,7 @@ describe("parseCollectorPayload", () => {
     expect(parseCountryHeader("tr")).toBe("TR");
     expect(parseCountryHeader("US")).toBe("US");
     expect(parseCountryHeader("Turkey")).toBeNull();
+    expect(parseCountryHeader("XX")).toBeNull();
     expect(parseCountryHeader(null)).toBeNull();
   });
 });

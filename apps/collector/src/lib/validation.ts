@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { IncomingSection } from "./reading";
 
-export const MAX_PAYLOAD_BYTES = 16_384;
+export const MAX_PAYLOAD_BYTES = 32_768;
 const MAX_PROPS_BYTES = 2_048;
 const MAX_SECTIONS = 80;
 const MAX_WORDS = 200_000;
@@ -132,7 +132,7 @@ export function parseReferrerHost(
 
 export function normalizePath(rawPath: unknown): string | null {
   if (typeof rawPath !== "string") return null;
-  const trimmed = rawPath.trim();
+  const trimmed = toStorableText(rawPath, rawPath.length);
   if (!trimmed.startsWith("/") || trimmed.length > 512) return null;
   // Strip any accidental query string or fragment.
   const withoutQuery = trimmed.split(/[?#]/)[0] ?? "/";
@@ -144,11 +144,21 @@ export function normalizePath(rawPath: unknown): string | null {
   return withoutQuery;
 }
 
+/**
+ * Truncates text and removes what PostgreSQL text/jsonb columns reject: NUL and
+ * other control characters, and surrogates left unpaired by truncation.
+ */
+function toStorableText(value: string, maxLen: number): string {
+  return value
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .trim()
+    .slice(0, maxLen)
+    .replace(/\p{Surrogate}/gu, "");
+}
+
 function cleanOptionalText(value: unknown, maxLen: number): string | null {
   if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  return trimmed.slice(0, maxLen);
+  return toStorableText(value, maxLen) || null;
 }
 
 function parseNonNegInt(value: unknown, max: number): number | null {
@@ -162,7 +172,27 @@ function parseNonNegInt(value: unknown, max: number): number | null {
 export function parseCountryHeader(headerValue: string | null): string | null {
   if (!headerValue) return null;
   const upper = headerValue.trim().toUpperCase();
-  return COUNTRY_RE.test(upper) ? upper : null;
+  // Cloudflare sends "XX" when the country is unknown.
+  return COUNTRY_RE.test(upper) && upper !== "XX" ? upper : null;
+}
+
+/** Reads a request body, returning null as soon as it exceeds maxBytes. */
+export async function readBodyLimited(request: Request, maxBytes: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 export function extractClientIp(headers: Headers): string {
@@ -269,18 +299,24 @@ export function parseCollectorPayload(
 
     let sections: IncomingSection[] | undefined;
     if (obj.sec !== undefined) {
-      if (!Array.isArray(obj.sec) || obj.sec.length > MAX_SECTIONS) {
+      if (!Array.isArray(obj.sec)) {
         return { ok: false, status: 400, error: "invalid_sections" };
       }
       sections = [];
-      for (let i = 0; i < obj.sec.length; i += 1) {
+      // Extra or unusable sections are skipped so the article still counts as read.
+      for (let i = 0; i < Math.min(obj.sec.length, MAX_SECTIONS); i += 1) {
         const tuple = obj.sec[i];
         if (!Array.isArray(tuple) || tuple.length < 2 || tuple.length > 4) {
           return { ok: false, status: 400, error: "invalid_section_tuple" };
         }
         const [secId, secMs, secTitle, secWords] = tuple as [unknown, unknown, unknown, unknown];
-        if (typeof secId !== "string" || !SECTION_ID_RE.test(secId)) {
-          return { ok: false, status: 400, error: "invalid_section_id" };
+        if (
+          typeof secId !== "string" ||
+          !SECTION_ID_RE.test(secId) ||
+          secId === "__proto__" ||
+          toStorableText(secId, 128) !== secId
+        ) {
+          continue;
         }
         const parsedMs = parseNonNegInt(secMs, MAX_ENGAGED_MS);
         if (parsedMs === null) {
@@ -343,12 +379,13 @@ export function parseCollectorPayload(
       if (entries.length > 20) {
         return { ok: false, status: 400, error: "too_many_event_props" };
       }
-      for (const [k, v] of entries) {
+      for (const [rawKey, v] of entries) {
+        const k = toStorableText(rawKey, rawKey.length);
         if (!k || k.length > 64) {
           return { ok: false, status: 400, error: "invalid_prop_key" };
         }
         if (typeof v === "string") {
-          props[k] = v.slice(0, 256);
+          props[k] = toStorableText(v, 256);
         } else if (typeof v === "number" && Number.isFinite(v)) {
           props[k] = v;
         } else if (typeof v === "boolean") {

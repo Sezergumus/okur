@@ -158,4 +158,20 @@ describe("mergeEngagement", () => {
       reason: "section_exceeds_elapsed",
     });
   });
+
+  it("stores sections whose heading ID matches an Object.prototype member", () => {
+    const merged = mergeEngagement(
+      { tsMs: 0, engagedMs: 0, maxScroll: 0, reachedEnd: false, words: null, sections: null },
+      {
+        engagedMs: 500,
+        maxScroll: 10,
+        reachedEnd: false,
+        sections: [{ id: "constructor", ms: 400, title: "Constructor", order: 3 }],
+      },
+      1_000
+    );
+    expect(merged.ok && merged.sections).toEqual({
+      constructor: { ms: 400, title: "Constructor", order: 3 },
+    });
+  });
 });

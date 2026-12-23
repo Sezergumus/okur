@@ -18,6 +18,7 @@ import {
   parseCollectorPayload,
   parseCountryHeader,
   parseOriginHost,
+  readBodyLimited,
 } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -76,11 +77,15 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
   }
 
-  let rawBody: string;
+  let rawBody: string | null;
   try {
-    rawBody = await request.text();
+    rawBody = await readBodyLimited(request, MAX_PAYLOAD_BYTES);
   } catch {
     return jsonError("unreadable_body", 400);
+  }
+
+  if (rawBody === null) {
+    return jsonError("payload_too_large", 413);
   }
 
   const validated = parseCollectorPayload(rawBody, originHost);
@@ -109,7 +114,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       const clientIp = extractClientIp(request.headers);
       const visitorHash = computeVisitorHash(salt, payload.siteId, clientIp, userAgent);
       const ua = parseUserAgent(userAgent);
-      const country = parseCountryHeader(request.headers.get("x-vercel-ip-country"));
+      const country = parseCountryHeader(
+        request.headers.get("x-vercel-ip-country") ?? request.headers.get("cf-ipcountry")
+      );
 
       await recordPageview({
         payload,
