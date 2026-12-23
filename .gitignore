@@ -10,3 +10,6 @@ apps/collector/next-env.d.ts
 apps/collector/src/generated/
 .DS_Store
 Thumbs.db
+
+# Local design research notes
+docs/design-review/
