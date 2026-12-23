@@ -677,17 +677,24 @@ export async function getOverviewData(
       prop_value: string;
       count: number;
     }>(
-      `SELECT
-         e.name,
-         kv.key AS prop_key,
-         kv.value AS prop_value,
-         COUNT(*)::int AS count
-       FROM events e
-       ${eventsQueryCfg.joinSql}
-       CROSS JOIN LATERAL jsonb_each_text(e.props) AS kv(key, value)
-       WHERE ${eventsQueryCfg.whereSql}
-       GROUP BY e.name, kv.key, kv.value
-       ORDER BY e.name ASC, kv.key ASC, count DESC, kv.value ASC`,
+      `SELECT name, prop_key, prop_value, count
+       FROM (
+         SELECT
+           e.name,
+           kv.key AS prop_key,
+           kv.value AS prop_value,
+           COUNT(*)::int AS count,
+           ROW_NUMBER() OVER (
+             PARTITION BY e.name, kv.key ORDER BY COUNT(*) DESC, kv.value ASC
+           ) AS value_rank
+         FROM events e
+         ${eventsQueryCfg.joinSql}
+         CROSS JOIN LATERAL jsonb_each_text(e.props) AS kv(key, value)
+         WHERE ${eventsQueryCfg.whereSql}
+         GROUP BY e.name, kv.key, kv.value
+       ) ranked
+       WHERE value_rank <= 8
+       ORDER BY name ASC, prop_key ASC, count DESC, prop_value ASC`,
       eventsQueryCfg.params
     ),
     pool.query<{

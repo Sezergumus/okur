@@ -76,9 +76,11 @@ export function getReadOnlyPool(): Pool {
     loadLocalEnvFiles();
     const url = process.env.DATABASE_READONLY_URL;
     if (!url) {
-      throw new Error(
-        "DATABASE_READONLY_URL is not configured. The local dashboard requires a read-only database role."
-      );
+      if (!process.env.DATABASE_URL) {
+        throw new Error("Neither DATABASE_READONLY_URL nor DATABASE_URL is configured.");
+      }
+      // Single-URL deployments (e.g. the Vercel button) share the primary pool.
+      return getWritePool();
     }
     globalThis.__okurReadPool = createPool(url, 4);
   }
