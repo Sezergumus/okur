@@ -17,7 +17,7 @@ Thank you for helping improve **Okur Analytics**! We value small, focused, well-
 
 ## Local Development
 
-Requirements: Node 24+, pnpm 9+, Docker.
+Requirements: Node 24+, pnpm 10.26+, Docker.
 
 ```bash
 pnpm install

@@ -24,7 +24,7 @@ pageview, engagement, custom events       origin check, bot filter, UA parse,   
 
 - `packages/tracker` (`okur`, MIT): zero-dependency browser tracker bundled with esbuild into a single IIFE under 3 KB gzip. Tracks pageviews, page/article `<h1>` titles, client-side SPA navigation, engaged time (visible tab + activity within 15 s), article & section word counts, scroll depth, end sentinel, section dwell along the 40% reading line, custom events (`window.okur.track`), and `?notrack=1` / `?notrack=0` opt-out.
 - `apps/collector` (`@okur/collector`, AGPL-3.0-only): Next.js App Router collector exposing:
-  - `POST /api/e`: strict origin allowlist per site, 16 KB size limit, bot filtering (`isbot`, Unlicense), own UA parser, `x-vercel-ip-country` country lookup, UTC daily salted SHA-256 visitor hash (IP is never stored), and monotonic engagement capping against elapsed time.
+  - `POST /api/e`: strict origin allowlist per site, 32 KB size limit, bot filtering (`isbot`, Unlicense), own UA parser, country lookup from the `x-vercel-ip-country` or `cf-ipcountry` header, UTC daily salted SHA-256 visitor hash (IP is never stored), and monotonic engagement capping against elapsed time.
   - `GET /okur.js`: serves the built tracker bundle with ETag and cache headers.
   - `GET /api/health`: lightweight health check endpoint.
   - `/dashboard`, `/dashboard/articles`, `/dashboard/article`, `/dashboard/visitors`, `/dashboard/visitor`: editorial reading panel (`OKUR_DASHBOARD=1` and `VERCEL_ENV !== 'production'`, otherwise 404) reading exclusively through `DATABASE_READONLY_URL`, with `24h`/`7d`/`30d`/`90d` windows, per-site section filters and reading WPM thresholds, live active-reader count, click-to-filter cross-filtering, custom event property breakdowns, `Cmd+K` command palette, and CSV/JSON export.
@@ -42,7 +42,7 @@ Every source file includes an `SPDX-License-Identifier` header.
 
 ## Local Development
 
-Requirements: Node 24+, pnpm 9+, Docker (or any PostgreSQL 16+ database such as a Neon dev branch).
+Requirements: Node 24+, pnpm 10.26+, Docker (or any PostgreSQL 16+ database such as a Neon dev branch).
 
 ```bash
 # 1. Install workspace dependencies
@@ -117,6 +117,14 @@ Run both PostgreSQL 16 and the Okur collector + password-protected dashboard wit
 OKUR_DASHBOARD_PASSWORD="choose-a-strong-password" docker compose up -d --build
 ```
 
+Before exposing the collector to the internet:
+
+- Set `POSTGRES_PASSWORD` and `OKUR_READER_PASSWORD` (URL-safe characters) **before the first start**; they are applied only when the database volume is created. Postgres is published on `127.0.0.1` only.
+- Set `OKUR_COLLECTOR_HOST` to your public host so generated snippets are correct.
+- Put the collector behind an HTTPS reverse proxy (Caddy, nginx, Traefik) that sets `X-Forwarded-For` and `X-Forwarded-Proto`. Login throttling, visitor hashes, and secure cookies rely on them. Bind the collector port so it is reachable only through the proxy.
+- Countries are recorded only when the proxy sends `cf-ipcountry` or `x-vercel-ip-country`.
+
+
 - On boot, [docker/entrypoint.sh](./docker/entrypoint.sh) runs pending SQL migrations automatically and upserts sites from `/app/okur.yml` if mounted.
 - Open `http://localhost:3000/login` to unlock the dashboard (signed `HttpOnly` session cookie).
 - Prebuilt multi-arch images (`linux/amd64`, `linux/arm64`) are published to `ghcr.io/sezergumus/okur` on release tags.
@@ -145,9 +153,9 @@ For scheduled pruning (e.g. Vercel Cron or host crontab), set `CRON_SECRET` and 
 
 1. Provision a PostgreSQL database (for example, Neon Postgres in Frankfurt `eu-central-1` via Vercel Marketplace).
 2. Deploy `apps/collector` as its own Vercel project (region `fra1` is pinned in `apps/collector/vercel.json`) and attach your collector subdomain (e.g. `analytics.example.com`).
-3. Set `DATABASE_URL` in Vercel production environment variables. Do **not** set `OKUR_DASHBOARD=1` in production (the guard also blocks `/dashboard` whenever `VERCEL_ENV=production`).
-4. Run `pnpm db:migrate` against your production database and insert your site row into `sites`.
-5. For local dashboard access against production data, create a read-only Postgres role (`okur_reader`) with `SELECT` privileges on `sites`, `pageviews`, and `events` only (never `salts`), and point your local `DATABASE_READONLY_URL` to it.
+3. Set `DATABASE_URL` in Vercel production environment variables, plus `OKUR_DASHBOARD_PASSWORD` if you want the remote dashboard. `DATABASE_READONLY_URL` is optional but recommended: without it, the dashboard reads through `DATABASE_URL`. Do **not** set `OKUR_DASHBOARD=1` in production (the guard also blocks `/dashboard` whenever `VERCEL_ENV=production`).
+4. Run `pnpm db:migrate` against your production database (new tables are not created automatically on Vercel), then add your site with `pnpm site:add` or at `/dashboard/sites`.
+5. For read-only dashboard access to production data, create a read-only Postgres role (`okur_reader`) with `SELECT` privileges on `sites`, `pageviews`, and `events` only (never `salts`), and point `DATABASE_READONLY_URL` to it.
 6. Take a monthly `pg_dump` backup outside this repository:
    ```bash
    pg_dump "$DATABASE_URL" --format=custom --file="okur-backup-$(date +%Y-%m).dump"

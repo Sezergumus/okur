@@ -114,7 +114,7 @@ Visit any page on this site with `?notrack=1` appended to the URL to store an op
 
 ## 5. Creating the Read-Only Role on PostgreSQL / Neon
 
-Run these SQL statements once on your production database so your local `/dashboard` connects with read-only permissions and zero access to daily salts:
+Run these SQL statements once on your production database so `/dashboard` connects with read-only permissions and zero access to daily salts:
 
 ```sql
 CREATE ROLE okur_reader LOGIN PASSWORD 'replace-with-strong-password';

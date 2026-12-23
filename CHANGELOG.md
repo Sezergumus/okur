@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 First public open-source release of **Okur Analytics** (*Koru guards, Okur reads*).
 
+### Security
+- Failed dashboard logins are throttled, session cookies are invalidated when the password changes, and dashboard APIs reject cross-site requests.
+- CSV exports neutralize spreadsheet formulas, and JSON exports omit the public share token.
+- The self-hosted Postgres port is published on `127.0.0.1` only, with a configurable `OKUR_READER_PASSWORD`.
+- Dashboard and landing page fonts are self-hosted, so no visitor data reaches third parties.
+
 ### Added
 - **Reading Analytics Tracker (`packages/tracker` / `okur`, MIT):**
   - Drop-in `<script>` bundle (`dist/okur.js`, **2.9 KB gzip**, zero runtime dependencies).
