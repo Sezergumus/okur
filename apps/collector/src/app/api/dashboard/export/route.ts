@@ -8,28 +8,19 @@ import {
   listDashboardSites,
   normalizeOverviewFilters,
   normalizeSectionFilter,
+  type DashboardSite,
 } from "@/db/dashboard";
+import { toCsv } from "@/lib/csv";
 import { enforceDashboardApiAccess } from "@/lib/dashboard-session";
 import { visitorCode, visitorName } from "@/lib/visitor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function csvCell(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  const str = typeof value === "string" ? value : String(value);
-  if (/[",\r\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
-function toCsv(headers: string[], rows: Array<Array<unknown>>): string {
-  const lines = [headers.map(csvCell).join(",")];
-  for (const row of rows) {
-    lines.push(row.map(csvCell).join(","));
-  }
-  return `${lines.join("\r\n")}\r\n`;
+/** Serializes export data without the site's secret public share token. */
+function toExportJson<T extends { site: DashboardSite }>(data: T): string {
+  const { shareToken: _shareToken, ...site } = data.site;
+  return JSON.stringify({ ...data, site }, null, 2);
 }
 
 export async function GET(request: Request): Promise<NextResponse> {
@@ -109,7 +100,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       });
     }
 
-    return new NextResponse(JSON.stringify(data, null, 2), {
+    return new NextResponse(toExportJson(data), {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -170,7 +161,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       });
     }
 
-    return new NextResponse(JSON.stringify(data, null, 2), {
+    return new NextResponse(toExportJson(data), {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -218,7 +209,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     });
   }
 
-  return new NextResponse(JSON.stringify(overview, null, 2), {
+  return new NextResponse(toExportJson(overview), {
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",

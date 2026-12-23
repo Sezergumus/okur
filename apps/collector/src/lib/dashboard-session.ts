@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { DASHBOARD_SESSION_COOKIE, verifySessionToken } from "./dashboard-auth";
@@ -43,6 +43,12 @@ export async function enforceDashboardApiAccess(): Promise<NextResponse | null> 
   const mode = getDashboardMode();
   if (mode === "disabled") {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+  // Local mode has no session cookie, so other websites open in the same browser
+  // must not be able to reach these endpoints.
+  const fetchSite = (await headers()).get("sec-fetch-site");
+  if (fetchSite === "cross-site" || fetchSite === "same-site") {
+    return NextResponse.json({ error: "cross_origin_request" }, { status: 403 });
   }
   if (mode === "protected") {
     const authed = await isDashboardSessionAuthenticated();

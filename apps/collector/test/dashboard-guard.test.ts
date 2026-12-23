@@ -43,5 +43,13 @@ describe("dashboard mode & protected session auth", () => {
     expect(
       verifySessionToken(token, now + 60_000, { OKUR_DASHBOARD_PASSWORD: "rotated-password" })
     ).toBe(false);
+
+    // Rotating the password signs everyone out even with a separate session secret.
+    const withSecret = { ...env, OKUR_SESSION_SECRET: "signing-secret" };
+    const secretToken = createSessionToken(now, withSecret);
+    expect(verifySessionToken(secretToken, now, withSecret)).toBe(true);
+    expect(
+      verifySessionToken(secretToken, now, { ...withSecret, OKUR_DASHBOARD_PASSWORD: "rotated" })
+    ).toBe(false);
   });
 });

@@ -13,15 +13,14 @@ export function timingSafeStringEqual(a: string, b: string): boolean {
 }
 
 function deriveSigningKey(env: Record<string, string | undefined> = process.env): Buffer | null {
-  const secret = env.OKUR_SESSION_SECRET?.trim();
-  if (secret) {
-    return sha256(`okur-session-secret:${secret}`);
-  }
   const password = env.OKUR_DASHBOARD_PASSWORD?.trim();
-  if (password) {
-    return sha256(`okur-session-password:${password}`);
-  }
-  return null;
+  if (!password) return null;
+  // The password is always part of the key, so changing it signs every session out.
+  const secret = env.OKUR_SESSION_SECRET?.trim() ?? "";
+  return crypto
+    .createHmac("sha256", `okur-session:${secret}`)
+    .update(password, "utf8")
+    .digest();
 }
 
 export function verifyDashboardPassword(
