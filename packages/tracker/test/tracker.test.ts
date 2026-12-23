@@ -245,6 +245,22 @@ describe("Okur Analytics tracker", () => {
     expect(init.headers).toEqual({ "Content-Type": "text/plain" });
   });
 
+  it("does not report completion for an article that is detached or hidden", () => {
+    // happy-dom measures every element as all zeros, like a detached node in a browser.
+    document.body.innerHTML = `<article data-okur-article><p>${"word ".repeat(50)}</p><div data-okur-end></div></article>`;
+    let fakeNow = 1000;
+    const inst = initOkur({ scriptEl: makeScript(), now: () => fakeNow, spaScanDelayMs: 0 });
+    cleanup.push(inst.destroy);
+
+    document.querySelector("article")!.remove();
+    fakeNow += 1000;
+    vi.advanceTimersByTime(1000);
+    inst.flush();
+
+    const eng = sent.find((item) => item.payload.t === "eng");
+    expect(eng?.payload).toMatchObject({ em: 1000, ms: 0, re: false });
+  });
+
   it("re-sends updated engagement on pagehide after returning to the tab", () => {
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
     document.body.innerHTML = `<article data-okur-article><p>${"word ".repeat(50)}</p><div data-okur-end></div></article>`;

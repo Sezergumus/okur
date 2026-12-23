@@ -141,7 +141,7 @@ function findSections(article: Element): TrackedSection[] {
       el.getAttribute("data-okur-section") ||
       "";
     const id = rawId.trim();
-    if (!id || seen.has(id)) continue;
+    if (!id || /\s/.test(id) || seen.has(id)) continue;
     seen.add(id);
     const title = heading
       ? (heading.textContent || "").trim().replace(/\s+/g, " ").slice(0, MAX_TITLE_LENGTH)
@@ -292,17 +292,17 @@ export function initOkur(options: InitOptions = {}): OkurInstance {
     const vh = Math.max(1, win.innerHeight || doc.documentElement?.clientHeight || 1);
     if (articleEl) {
       const rect = articleEl.getBoundingClientRect();
-      if (rect.height > 0) {
-        const pct = Math.round(Math.min(100, Math.max(0, ((vh - rect.top) / rect.height) * 100)));
-        if (pct > maxScroll) maxScroll = pct;
-      }
+      // Detached or hidden nodes measure as all zeros and must not count as reached.
+      if (rect.height <= 0) return;
+      const pct = Math.round(Math.min(100, Math.max(0, ((vh - rect.top) / rect.height) * 100)));
+      if (pct > maxScroll) maxScroll = pct;
       if (sentinelEl) {
         const sRect = sentinelEl.getBoundingClientRect();
         if (sRect.top <= vh && sRect.bottom >= 0) {
           reachedEnd = true;
           maxScroll = 100;
         }
-      } else if (rect.height > 0 && rect.bottom <= vh) {
+      } else if (rect.bottom <= vh) {
         reachedEnd = true;
         maxScroll = 100;
       }
