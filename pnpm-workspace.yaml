@@ -2,5 +2,9 @@ packages:
   - "packages/*"
   - "apps/*"
 
+# Next.js pins a PostCSS release with known advisories; build-time only.
+overrides:
+  "next>postcss": "^8.5.23"
+
 allowBuilds:
   esbuild: true

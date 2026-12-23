@@ -10,6 +10,8 @@ import { runMigrations } from "@/db/migrate";
 import { MAX_PAYLOAD_BYTES } from "@/lib/validation";
 
 loadLocalEnvFiles();
+// Origin checks below must not depend on a developer's local override.
+process.env.ALLOW_LOCALHOST_ORIGIN = "0";
 const hasDb = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!hasDb)("collector end-to-end with Postgres", () => {
