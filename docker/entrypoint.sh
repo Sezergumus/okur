@@ -21,5 +21,9 @@ if [ -n "$CONFIG_FILE" ] && [ -f "$CONFIG_FILE" ] && [ -n "${DATABASE_URL:-}" ];
   node /app/apps/collector/dist/cli/site-sync.cjs --file "$CONFIG_FILE"
 fi
 
+if [ -z "${OKUR_DASHBOARD_PASSWORD:-}" ]; then
+  echo "[okur] OKUR_DASHBOARD_PASSWORD is not set: tracking works, but /dashboard returns 404."
+fi
+
 echo "[okur] Starting collector server on ${HOSTNAME:-0.0.0.0}:${PORT:-3000}..."
 exec node /app/apps/collector/server.js

@@ -3,6 +3,10 @@
 # Full self-hosted stack:
 #   OKUR_DASHBOARD_PASSWORD="choose-a-strong-password" docker compose up -d --build
 #
+# Before exposing the collector publicly, also set POSTGRES_PASSWORD and
+# OKUR_READER_PASSWORD (URL-safe characters only). Both are applied only when the
+# database volume is first created.
+#
 # Local development (Postgres only):
 #   docker compose up -d postgres
 
@@ -15,11 +19,13 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-okur_writer}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-okur_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-okur}
+      OKUR_READER_PASSWORD: ${OKUR_READER_PASSWORD:-okur_reader_password}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Loopback only: the collector reaches Postgres over the internal network.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - okur_pgdata:/var/lib/postgresql/data
-      - ./docker/init-readonly-role.sql:/docker-entrypoint-initdb.d/01-readonly-role.sql:ro
+      - ./docker/init-readonly-role.sh:/docker-entrypoint-initdb.d/01-readonly-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-okur_writer} -d ${POSTGRES_DB:-okur}"]
       interval: 5s
@@ -39,7 +45,7 @@ services:
       - "${OKUR_PORT:-3000}:3000"
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-okur_writer}:${POSTGRES_PASSWORD:-okur_dev_password}@postgres:5432/${POSTGRES_DB:-okur}
-      DATABASE_READONLY_URL: postgres://okur_reader:okur_reader_password@postgres:5432/${POSTGRES_DB:-okur}
+      DATABASE_READONLY_URL: postgres://okur_reader:${OKUR_READER_PASSWORD:-okur_reader_password}@postgres:5432/${POSTGRES_DB:-okur}
       OKUR_DASHBOARD_PASSWORD: ${OKUR_DASHBOARD_PASSWORD:-}
       OKUR_SESSION_SECRET: ${OKUR_SESSION_SECRET:-}
       OKUR_COLLECTOR_HOST: ${OKUR_COLLECTOR_HOST:-localhost:3000}

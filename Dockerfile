@@ -6,7 +6,7 @@
 FROM node:24-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
+RUN corepack enable && corepack install --global pnpm@10.34.10
 
 FROM base AS builder
 WORKDIR /app
@@ -27,15 +27,15 @@ RUN pnpm build
 # Bundle lightweight standalone CLI runners for container startup (migrate, site-sync, prune)
 # so the production image stays minimal without tsx/typescript devDependencies.
 RUN mkdir -p apps/collector/dist/cli \
- && pnpm --filter okur exec esbuild apps/collector/src/cli/db-migrate.ts \
+ && pnpm --filter okur exec esbuild ../../apps/collector/src/cli/db-migrate.ts \
       --bundle --platform=node --target=node24 --format=cjs \
-      --outfile=apps/collector/dist/cli/migrate.cjs \
- && pnpm --filter okur exec esbuild apps/collector/src/cli/site-sync.ts \
+      --outfile=../../apps/collector/dist/cli/migrate.cjs \
+ && pnpm --filter okur exec esbuild ../../apps/collector/src/cli/site-sync.ts \
       --bundle --platform=node --target=node24 --format=cjs \
-      --outfile=apps/collector/dist/cli/site-sync.cjs \
- && pnpm --filter okur exec esbuild apps/collector/src/cli/db-prune.ts \
+      --outfile=../../apps/collector/dist/cli/site-sync.cjs \
+ && pnpm --filter okur exec esbuild ../../apps/collector/src/cli/db-prune.ts \
       --bundle --platform=node --target=node24 --format=cjs \
-      --outfile=apps/collector/dist/cli/db-prune.cjs
+      --outfile=../../apps/collector/dist/cli/db-prune.cjs
 
 FROM node:24-alpine AS runner
 WORKDIR /app
