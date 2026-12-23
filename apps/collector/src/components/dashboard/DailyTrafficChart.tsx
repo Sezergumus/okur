@@ -304,13 +304,6 @@ export function DailyTrafficChart({
                     rx={2}
                     className="okur-chart-band-fill"
                   />
-                  <line
-                    x1={band.x}
-                    x2={band.x + band.w}
-                    y1={padTop}
-                    y2={padTop}
-                    className="okur-chart-band-cap"
-                  />
                 </g>
               ))}
 
@@ -353,7 +346,7 @@ export function DailyTrafficChart({
                     />
                     {(i % labelStride === 0 || i === data.length - 1) &&
                       !(i !== data.length - 1 && data.length - 1 - i < labelStride / 2) && (
-                        <text x={cx} y={height - 6} textAnchor="middle" className="okur-axis">
+                        <text x={Math.min(cx, width - 21)} y={height - 6} textAnchor="middle" className="okur-axis">
                           {formatAxisBucket(pt.day)}
                         </text>
                       )}

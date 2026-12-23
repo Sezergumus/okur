@@ -175,6 +175,34 @@ pnpm db:seed-demo`}
     notFound();
   }
 
+  if (data.totals.views === 0 && !hasActiveOverviewFilters(filters) && section === "all") {
+    return (
+      <>
+        <PageToolbar
+          eyebrow={activeSite.domains[0] ?? activeSite.id}
+          title="Overview"
+          days={days}
+          section={section}
+          sections={activeSite.config.sections}
+        />
+        <EmptyMascot size="lg" title="No visits in this window yet">
+          <p className="okur-muted" style={{ marginTop: 0 }}>
+            Install the tracker snippet on {activeSite.domains[0] ?? activeSite.name}, then send a
+            test hit to confirm the collector accepts it. If the site already had traffic, try a
+            longer window.
+          </p>
+          <Link
+            href={`/dashboard/sites?site=${encodeURIComponent(activeSite.id)}`}
+            className="okur-btn okur-btn-primary"
+            style={{ marginTop: 8 }}
+          >
+            Install and verify
+          </Link>
+        </EmptyMascot>
+      </>
+    );
+  }
+
   const toggleFilterHref = (key: keyof OverviewFilters, val: string) =>
     buildOverviewHref(activeSite.id, days, section, filters, {
       [key]: filters[key] === val ? undefined : val,
@@ -434,11 +462,11 @@ pnpm db:seed-demo`}
       <section className="okur-kpi-strip okur-kpi-strip-5" aria-label="Key metrics">
         <div className="okur-kpi">
           <div className="okur-kpi-label">
-            <span>Daily visitors</span>
+            <span>Visitors</span>
             <DeltaBadge current={data.totals.visitors} previous={data.previousTotals.visitors} />
           </div>
           <div className="okur-kpi-value">{data.totals.visitors.toLocaleString()}</div>
-          <div className="okur-kpi-sub">Hashes rotate daily, no cookies</div>
+          <div className="okur-kpi-sub">Counted once per day, no cookies</div>
         </div>
 
         <div className="okur-kpi">

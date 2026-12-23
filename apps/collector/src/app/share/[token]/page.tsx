@@ -139,9 +139,9 @@ export default async function PublicSharePage({ params, searchParams }: SharePag
 
       <section className="okur-kpi-strip okur-kpi-strip-5" aria-label="Key metrics">
         <div className="okur-kpi">
-          <div className="okur-kpi-label">Daily visitors</div>
+          <div className="okur-kpi-label">Visitors</div>
           <div className="okur-kpi-value">{data.totals.visitors.toLocaleString()}</div>
-          <div className="okur-kpi-sub">No cookies · daily rotating hash</div>
+          <div className="okur-kpi-sub">Counted once per day, no cookies</div>
         </div>
         <div className="okur-kpi">
           <div className="okur-kpi-label">Views</div>

@@ -12,6 +12,8 @@ interface ReadingRhythmHeatmapProps {
 type RhythmMetric = "views" | "readRate";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+/** Fewer article views than this say too little to call a slot the best one. */
+const MIN_RANKED_ARTICLE_VIEWS = 5;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const HOUR_TICKS = [0, 4, 8, 12, 16, 20];
 
@@ -52,9 +54,8 @@ export function ReadingRhythmHeatmap({ cells, windowLabel }: ReadingRhythmHeatma
   const bestSlot = useMemo(() => {
     if (cells.length === 0) return null;
     if (metric === "readRate" && hasArticleReads) {
-      const candidates = cells.filter((c) => c.articleViews >= 2);
-      const pool = candidates.length > 0 ? candidates : cells.filter((c) => c.articleViews > 0);
-      return pool.reduce<RhythmCell | null>((best, c) => {
+      const candidates = cells.filter((c) => c.articleViews >= MIN_RANKED_ARTICLE_VIEWS);
+      return candidates.reduce<RhythmCell | null>((best, c) => {
         const rate = c.articleReads / Math.max(1, c.articleViews);
         const bestRate = best ? best.articleReads / Math.max(1, best.articleViews) : -1;
         if (!best || rate > bestRate || (rate === bestRate && c.articleViews > best.articleViews)) {
@@ -165,7 +166,10 @@ export function ReadingRhythmHeatmap({ cells, windowLabel }: ReadingRhythmHeatma
                     : maxViews > 0
                       ? cell.views / maxViews
                       : 0;
-                const level = intensityLevel(ratio);
+                // A measured 0% read rate stays distinct from hours without article views.
+                const measuredZero =
+                  effectiveMetric === "readRate" && cell.articleViews > 0 && ratio === 0;
+                const level = measuredZero ? 1 : intensityLevel(ratio);
                 const isBest = bestSlot?.dow === dow && bestSlot?.hour === hour;
                 const readPct =
                   cell.articleViews > 0

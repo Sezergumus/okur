@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 
 :root {
-  --font-serif: "Newsreader";
-  --font-sans: "Source Sans 3";
-  --font-mono: "JetBrains Mono";
+  --font-serif: "Newsreader Variable";
+  --font-sans: "Source Sans 3 Variable";
+  --font-mono: "JetBrains Mono Variable";
 
   /* Paper and ink light palette */
   --paper: #faf7f0;
@@ -70,8 +70,8 @@
 
   --read: #46b88b;
   --read-soft: rgba(70, 184, 139, 0.16);
-  --skim: #f0b844;
-  --skim-soft: rgba(240, 184, 68, 0.18);
+  --skim: #e8843c;
+  --skim-soft: rgba(232, 132, 60, 0.18);
   --left-early: #736a5d;
   --left-early-soft: rgba(115, 106, 93, 0.24);
   --danger: #e06c5e;
@@ -3610,7 +3610,7 @@ select {
 .okur-swatch-ref {
   width: 14px;
   height: 0;
-  border-top: 1.5px dashed var(--accent);
+  border-top: 1.5px dashed var(--ink-muted);
   border-radius: 0;
 }
 
@@ -3644,14 +3644,14 @@ select {
 }
 
 .okur-chart-ref-line {
-  stroke: var(--accent);
+  stroke: var(--ink-muted);
   stroke-width: 1.25;
   stroke-dasharray: 4 4;
   opacity: 0.68;
 }
 
 .okur-chart-ref-label {
-  fill: var(--accent-ink);
+  fill: var(--ink-muted);
   font-family: var(--font-mono), monospace;
   font-size: 10px;
   font-weight: 500;
@@ -3662,18 +3662,9 @@ select {
   opacity: 0.45;
 }
 
-.okur-chart-band-cap {
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-
 .okur-chart-band[data-tone="incident"] .okur-chart-band-fill {
   fill: var(--danger-soft);
   opacity: 0.9;
-}
-
-.okur-chart-band[data-tone="incident"] .okur-chart-band-cap {
-  stroke: var(--danger);
 }
 
 .okur-chart-band-tag {
@@ -4070,7 +4061,7 @@ select {
 
 .okur-rhythm-cell[data-metric="views"][data-level="3"],
 .okur-rhythm-swatch[data-metric="views"][data-level="3"] {
-  background: color-mix(in srgb, var(--accent) 72%, var(--paper));
+  background: color-mix(in srgb, var(--ink) 62%, var(--paper));
 }
 
 .okur-rhythm-cell[data-metric="views"][data-level="4"],

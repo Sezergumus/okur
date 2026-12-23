@@ -112,14 +112,23 @@ export default async function DashboardArticleDetailPage({
 
       <section className="okur-kpi-strip" aria-label="Article metrics">
         <div className="okur-kpi">
-          <div className="okur-kpi-label">Daily visitors</div>
+          <div className="okur-kpi-label">Visitors</div>
           <div className="okur-kpi-value">{summary.visitors.toLocaleString()}</div>
           <div className="okur-kpi-sub">{summary.views.toLocaleString()} views</div>
         </div>
-        <div className="okur-kpi okur-kpi-hero">
+        <div
+          className={
+            readThresholdSec !== null && summary.medianEngagedMs >= readThresholdSec * 1000
+              ? "okur-kpi okur-kpi-hero"
+              : "okur-kpi"
+          }
+        >
           <div className="okur-kpi-label">Median engaged</div>
           <div className="okur-kpi-value">{formatDuration(summary.medianEngagedMs)}</div>
-          <div className="okur-kpi-sub">P75 {formatDuration(summary.p75EngagedMs)}</div>
+          <div className="okur-kpi-sub">
+            P75 {formatDuration(summary.p75EngagedMs)}
+            {readThresholdSec !== null && ` · read from ${formatDuration(readThresholdSec * 1000)}`}
+          </div>
         </div>
         <div className="okur-kpi">
           <div className="okur-kpi-label">Median scroll</div>
