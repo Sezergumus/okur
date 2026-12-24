@@ -26,9 +26,12 @@ const nextConfig: NextConfig = {
     ? {
         output: "standalone" as const,
         outputFileTracingRoot: path.join(__dirname, "../.."),
+        // Only the image optimizer needs sharp, and it is tied to the processor that built the image
+        outputFileTracingExcludes: { "*": ["**/node_modules/.pnpm/sharp@*/**", "**/node_modules/.pnpm/@img+*/**"] },
       }
     : {}),
   poweredByHeader: false,
+  images: { unoptimized: true },
   reactStrictMode: true,
   // Links fetch their page on hover. Without this, that copy could be shown for five minutes.
   experimental: { staleTimes: { static: 30 } },

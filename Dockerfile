@@ -3,7 +3,9 @@
 # Build from repository root:
 #   docker build -t okur-analytics .
 
-FROM node:24-alpine AS base
+# The build runs on the machine's own processor: its output is plain JavaScript that every
+# platform shares, and emulating ARM is slow and sometimes crashes.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable && corepack install --global pnpm@10.34.10
