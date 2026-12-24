@@ -24,7 +24,7 @@ function formatUtcRange(days: DayWindow): string {
   if (days === 1) return "Last 24h · UTC";
   const end = new Date();
   const start = new Date(end.getTime() - (days - 1) * 86_400_000);
-  return `${SHORT_UTC_FMT.format(start)} – ${SHORT_UTC_FMT.format(end)} · UTC`;
+  return `${SHORT_UTC_FMT.format(start)} to ${SHORT_UTC_FMT.format(end)} · UTC`;
 }
 
 interface PageToolbarProps {

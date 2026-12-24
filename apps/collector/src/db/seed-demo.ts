@@ -50,10 +50,10 @@ const DEMO_ARTICLES = [
 ];
 
 const NON_ARTICLE_PAGES = [
-  { path: "/", title: "Example Tech Blog — Home" },
+  { path: "/", title: "Example Tech Blog: Home" },
   { path: "/guides", title: "Guides & Benchmarks" },
   { path: "/guides/getting-started", title: "Getting Started Guide" },
-  { path: "/about", title: "About — Example Tech Blog" },
+  { path: "/about", title: "About: Example Tech Blog" },
 ];
 
 const SOURCES: Array<{ ref: string | null; utm: string | null; campaign?: string | null }> = [

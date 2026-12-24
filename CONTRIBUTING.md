@@ -13,7 +13,7 @@ Thank you for helping improve **Okur Analytics**! We value small, focused, well-
 5. **Privacy & Brand Rules:**
    - Never store raw IP addresses, cookies, or cross-day visitor identifiers.
    - Keep the read-only `okur_reader` role isolated from the `salts` table.
-   - Compute medians and read/skim outcomes from raw rows — never average daily medians.
+   - Compute medians and read/skim outcomes from raw rows, never average daily medians.
 
 ## Local Development
 

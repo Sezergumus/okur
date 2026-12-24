@@ -1,4 +1,4 @@
-# Okur Analytics — single-command self-hosting stack (collector + Postgres 16)
+# Okur Analytics: single-command self-hosting stack (collector + Postgres 16)
 #
 # Full self-hosted stack:
 #   OKUR_DASHBOARD_PASSWORD="choose-a-strong-password" docker compose up -d --build

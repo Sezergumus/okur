@@ -2,7 +2,7 @@
 
 Thank you for your interest in contributing to **Okur Analytics** ("the Project"), maintained by **Sezer Gumus** ("the Maintainer").
 
-To keep our split open-source license model (`packages/tracker` under **MIT**, `apps/collector` and the rest of the repository under **AGPL-3.0-only**) clear and legally sound — while preserving flexibility for future hosted or commercial offerings — contributors agree to the following terms when submitting a Pull Request or patch.
+To keep our split open-source license model (`packages/tracker` under **MIT**, `apps/collector` and the rest of the repository under **AGPL-3.0-only**) clear and legally sound, and to stay flexible for future hosted or commercial offerings, contributors agree to the following terms when submitting a Pull Request or patch.
 
 ## 1. Definitions
 

@@ -375,7 +375,7 @@ export function SitesManager({
 
         {allowLocalhostEnv && (
           <div className="okur-callout okur-callout-subtle">
-            <code className="okur-mono">ALLOW_LOCALHOST_ORIGIN=1</code> is active — requests from{" "}
+            <code className="okur-mono">ALLOW_LOCALHOST_ORIGIN=1</code> is active: requests from{" "}
             <code className="okur-mono">localhost</code> and{" "}
             <code className="okur-mono">127.0.0.1</code> are accepted for all sites in development.
           </div>
@@ -752,8 +752,8 @@ export function SitesManager({
                 )}
               </div>
               <p className="okur-field-help">
-                Share a strictly read-only summary (traffic, read rate, top pages, sources,
-                countries — never individual visitor timelines) via an unguessable URL.
+                Share a strictly read-only summary (traffic, read rate, top pages, sources
+                and countries, but never individual visitor timelines) via an unguessable URL.
               </p>
               {selectedSite.shareToken ? (
                 <div className="okur-optout-row">

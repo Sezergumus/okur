@@ -101,7 +101,7 @@ export default async function DashboardVisitorsPage({ searchParams }: VisitorsPa
             {v.events > 0 && <span className="okur-muted"> +{v.events} ev</span>}
           </td>
           <td className="num opt">
-            {v.reads > 0 ? <span className="okur-mark">{v.reads}</span> : "–"}
+            {v.reads > 0 ? <span className="okur-mark">{v.reads}</span> : "-"}
           </td>
           <td className="num opt">{formatDuration(v.engagedMs)}</td>
           <td className="num">

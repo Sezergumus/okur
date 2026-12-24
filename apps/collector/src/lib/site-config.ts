@@ -283,7 +283,7 @@ export function validateSiteInput(raw: {
   if (!SITE_SLUG_RE.test(id)) {
     return {
       ok: false,
-      error: "Site ID must be 1–64 lowercase letters, digits, hyphens, or underscores.",
+      error: "Site ID must be 1 to 64 lowercase letters, digits, hyphens, or underscores.",
     };
   }
 

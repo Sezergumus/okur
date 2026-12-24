@@ -7,7 +7,7 @@ Okur Analytics is the sister product of [Koru Uptime](https://github.com/Sezergu
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSezergumus%2Fokur&root-directory=apps%2Fcollector&project-name=okur-analytics&repository-name=okur-analytics&env=DATABASE_URL,OKUR_DASHBOARD_PASSWORD&envDescription=Standard%20PostgreSQL%20URL%20and%20a%20password%20to%20unlock%20the%20remote%20dashboard)
 
 - **Landing Page:** [website/](./website) (deployed to GitHub Pages via [.github/workflows/pages.yml](./.github/workflows/pages.yml))
-- **npm Tracker Package:** [`packages/tracker`](./packages/tracker) (`okur`, MIT, `< 3 KB` gzip — ESM, `okur/auto`, `okur/react`, `okur/next`)
+- **npm Tracker Package:** [`packages/tracker`](./packages/tracker) (`okur`, MIT, `< 3 KB` gzip: ESM, `okur/auto`, `okur/react`, `okur/next`)
 - **Integration Snippets:** [docs/integration.md](./docs/integration.md)
 - **Contributing & Governance:** [CONTRIBUTING.md](./CONTRIBUTING.md) · [CLA.md](./CLA.md) · [SECURITY.md](./SECURITY.md) · [CHANGELOG.md](./CHANGELOG.md)
 
@@ -81,7 +81,7 @@ Fresh migrations start with an empty `sites` table, and PostgreSQL remains the s
      --domains example.com,www.example.com,*.preview.example.com \
      --wpm 230 --section blog:Blog:/blog:article --section guides:Guides:/guides
    ```
-3. **Declarative `okur.yml` (`pnpm site:sync`, upsert-only):** Copy [okur.example.yml](./okur.example.yml) to `okur.yml` and run `pnpm site:sync`. Sync strictly creates and updates sites — removing a site from `okur.yml` **never** deletes it from PostgreSQL, protecting historical pageviews and events from `ON DELETE CASCADE`.
+3. **Declarative `okur.yml` (`pnpm site:sync`, upsert-only):** Copy [okur.example.yml](./okur.example.yml) to `okur.yml` and run `pnpm site:sync`. Sync strictly creates and updates sites. Removing a site from `okur.yml` **never** deletes it from PostgreSQL, protecting historical pageviews and events from `ON DELETE CASCADE`.
 
 ### Local Development Origins
 

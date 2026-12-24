@@ -2,7 +2,7 @@
 
 Privacy-friendly reading analytics tracker (`< 3 KB` gzip, zero runtime dependencies, MIT license) for [Okur Analytics](https://github.com/Sezergumus/okur).
 
-Tracks pageviews, SPA route transitions, engaged reading time (visible tab + recent input), scroll depth, end-of-article completion, per-section dwell time along the 40% reading line, and custom events — with zero cookies.
+Tracks pageviews, SPA route transitions, engaged reading time (visible tab + recent input), scroll depth, end-of-article completion, per-section dwell time along the 40% reading line, and custom events, with zero cookies.
 
 ## Install
 
@@ -78,4 +78,4 @@ import { OkurScript, OkurArticle, OkurEnd, useOkur } from "okur/next";
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+MIT, see [LICENSE](./LICENSE).

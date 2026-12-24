@@ -25,7 +25,7 @@ Okur Analytics enforces several defense-in-depth boundaries by design:
 
 - **Strict origin allowlist:** `POST /api/e` rejects missing/forged origins, preview domains, and `localhost` unless explicitly configured.
 - **No stored IPs or cookies:** Visitor hashes are computed via `SHA-256(daily_salt + site + IP + UA)` and previous UTC days' salts are deleted automatically.
-- **Read-only dashboard role:** `okur_reader` has `SELECT` grants on `sites`, `pageviews`, and `events` only — never `salts`.
+- **Read-only dashboard role:** `okur_reader` has `SELECT` grants on `sites`, `pageviews`, and `events` only, never `salts`.
 - **Dashboard isolation:** `/dashboard` returns 404 in Vercel production unless `OKUR_DASHBOARD_PASSWORD` is explicitly configured (protected by timing-safe password checks and signed `HttpOnly` cookies).
 - **Login throttling:** 10 failed logins from one client block further attempts for 15 minutes (tracked per server process), and changing `OKUR_DASHBOARD_PASSWORD` signs out every session.
 - **Upsert-only GitOps sync:** `pnpm site:sync` never deletes database sites omitted from `okur.yml`, preventing accidental `ON DELETE CASCADE` history loss.

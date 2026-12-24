@@ -32,7 +32,7 @@ Deletes raw pageviews and events older than the retention window (default: OKUR_
 and cleans up stale daily visitor salts older than 2 UTC days.
 
 Options:
-  --days <n>    Retention window in days (1–3650, default 365)
+  --days <n>    Retention window in days (1 to 3650, default 365)
   --dry-run     Print counts that would be deleted without modifying data
   -h, --help    Show this help`);
     return;

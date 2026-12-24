@@ -156,7 +156,7 @@ export default async function PublicSharePage({ params, searchParams }: SharePag
         <div className="okur-kpi">
           <div className="okur-kpi-label">Read rate</div>
           <div className="okur-kpi-value">
-            {data.totals.readRatePct !== null ? `${data.totals.readRatePct}%` : "–"}
+            {data.totals.readRatePct !== null ? `${data.totals.readRatePct}%` : "-"}
           </div>
           <div className="okur-kpi-sub">
             {data.totals.articleViews > 0

@@ -2593,7 +2593,7 @@ select {
   font-size: 0.85rem;
 }
 
-/* Command palette (Cmd+K) — instant open/close, no sluggish animation */
+/* Command palette (Cmd+K): instant open/close, no sluggish animation */
 .okur-cmdk-backdrop {
   position: fixed;
   inset: 0;
