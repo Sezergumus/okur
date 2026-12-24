@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ArrowLeft, Eye, LogIn, MousePointerClick, RotateCcw } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Face, Facts, markOf, Swatch, type Mark } from "@/components/dashboard/bits";
 import {
   BrowserIcon,
   CountryFlag,
@@ -10,75 +9,44 @@ import {
   OsIcon,
   SourceIcon,
 } from "@/components/dashboard/icons";
-import { VisitorAvatar } from "@/components/dashboard/VisitorAvatar";
-import { PageToolbar } from "@/components/dashboard/PageToolbar";
+import { PageBar } from "@/components/dashboard/PageBar";
+import { QuickLink } from "@/components/dashboard/QuickLink";
+import { Shafts, type ShaftEntry } from "@/components/dashboard/Shafts";
+import { Sky } from "@/components/dashboard/Sky";
 import {
   clampDays,
   getVisitorDetail,
   listDashboardSites,
+  type VisitorDetailData,
   type VisitorEvent,
   type VisitorPageview,
 } from "@/db/dashboard";
 import { requireDashboardPageAccess } from "@/lib/dashboard-session";
-import { countryName, firstParam, formatLongDay, formatTime } from "@/lib/format";
+import { countOf, countryName, firstParam, formatLongDay, formatNumber, formatTime } from "@/lib/format";
 import { formatDuration } from "@/lib/reading";
-import { DIRECT_SOURCE } from "@/lib/sources";
+import { DIRECT_SOURCE, sourceLabel } from "@/lib/sources";
 import { isVisitorHash, visitorCode, visitorName } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
 
-const SESSION_GAP_MS = 30 * 60_000;
+/** The same pause that starts a new visit in the overview. */
+const AWAY_MS = 30 * 60_000;
+/** More shafts than this would be too thin to read; the story below has every page. */
+const SHAFTS = 12;
 
 interface VisitorPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-type TimelineItem =
-  | { kind: "session"; ts: string; index: number; gapMs: number | null }
-  | { kind: "arrival"; ts: string; pv: VisitorPageview }
-  | { kind: "view"; ts: string; pv: VisitorPageview }
-  | { kind: "event"; ts: string; ev: VisitorEvent };
-
-const OUTCOME_LABEL = { read: "Read", skim: "Skimmed", left_early: "Left early" } as const;
-
-function buildTimeline(pageviews: VisitorPageview[], events: VisitorEvent[]): TimelineItem[] {
-  const eventsByPv = new Map<string, VisitorEvent[]>();
-  const orphans: VisitorEvent[] = [];
-  for (const ev of events) {
-    if (ev.pageviewId) {
-      const list = eventsByPv.get(ev.pageviewId) ?? [];
-      list.push(ev);
-      eventsByPv.set(ev.pageviewId, list);
-    } else {
-      orphans.push(ev);
-    }
-  }
-
-  const items: TimelineItem[] = [];
-  let prevTs: number | null = null;
-  let session = 0;
-  for (const pv of pageviews) {
-    const ts = Date.parse(pv.ts);
-    if (prevTs === null || ts - prevTs >= SESSION_GAP_MS) {
-      session += 1;
-      items.push({ kind: "session", ts: pv.ts, index: session, gapMs: prevTs === null ? null : ts - prevTs });
-      items.push({ kind: "arrival", ts: pv.ts, pv });
-    }
-    items.push({ kind: "view", ts: pv.ts, pv });
-    for (const ev of eventsByPv.get(pv.id) ?? []) items.push({ kind: "event", ts: ev.ts, ev });
-    prevTs = ts;
-  }
-  for (const ev of orphans) items.push({ kind: "event", ts: ev.ts, ev });
-  return items;
+interface Line {
+  time?: string;
+  mark?: Mark;
+  text: React.ReactNode;
+  note?: string;
+  props?: Array<[string, unknown]>;
 }
 
-function formatGap(ms: number): string {
-  const minutes = Math.round(ms / 60_000);
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest > 0 ? `${hours} h ${rest} min` : `${hours} h`;
-}
+const DID = { read: "Read", skim: "Skimmed", left_early: "Left" } as const;
 
 export default async function DashboardVisitorPage({ searchParams }: VisitorPageProps) {
   await requireDashboardPageAccess();
@@ -87,247 +55,253 @@ export default async function DashboardVisitorPage({ searchParams }: VisitorPage
   const requestedSite = firstParam(params.site);
   const hash = firstParam(params.id);
   const days = clampDays(firstParam(params.days));
-  if (!isVisitorHash(hash)) {
-    notFound();
-  }
+  if (!isVisitorHash(hash)) notFound();
 
   const sites = await listDashboardSites();
-  const activeSite = sites.find((s) => s.id === requestedSite) ?? sites[0];
-  if (!activeSite) {
-    notFound();
-  }
-  const detail = await getVisitorDetail(activeSite.id, hash);
-  if (!detail) {
-    notFound();
-  }
+  const site = sites.find((s) => s.id === requestedSite) ?? sites[0];
+  if (!site) notFound();
+  const detail = await getVisitorDetail(site.id, hash);
+  const first = detail?.pageviews[0];
+  if (!detail || !first) notFound();
 
-  const { pageviews, events } = detail;
-  const engagedMs = pageviews.reduce((acc, pv) => acc + pv.engagedMs, 0);
-  const reads = pageviews.filter((pv) => pv.outcome === "read").length;
-  const articles = pageviews.filter((pv) => pv.outcome !== null).length;
-  const timeline = buildTimeline(pageviews, events);
-  const sessions = timeline.filter((t) => t.kind === "session").length;
-  const articleHref = (path: string) =>
-    `/dashboard/article?site=${encodeURIComponent(activeSite.id)}&path=${encodeURIComponent(path)}&days=${days}`;
+  const { pageviews } = detail;
+  const articles = pageviews.filter((p) => p.outcome !== null).length;
+  const reads = pageviews.filter((p) => p.outcome === "read").length;
+  const engagedMs = pageviews.reduce((sum, p) => sum + p.engagedMs, 0);
+  const live = pageviews[pageviews.length - 1]!.open;
+  const { shafts, story, visits } = tell(
+    detail,
+    (path) => `/dashboard/article?site=${encodeURIComponent(site.id)}&path=${encodeURIComponent(path)}&days=${days}`
+  );
+  const campaign = [first.utmCampaign, first.utmSource, first.utmMedium].filter(Boolean).join(", ");
+  const known: Array<[string, React.ReactNode, React.ReactNode?]> = [
+    ["Country", countryName(detail.country), <CountryFlag key="i" code={detail.country} />],
+    ["Device", deviceLabel(detail.device), <DeviceIcon key="i" device={detail.device} />],
+    ["System", detail.os, <OsIcon key="i" os={detail.os} />],
+    ["Browser", detail.browser, <BrowserIcon key="i" browser={detail.browser} />],
+    ["Came from", sourceLabel(first.source), <SourceIcon key="i" source={first.source} />],
+    ...(campaign ? [["Campaign", campaign] as [string, React.ReactNode]] : []),
+    ["Code for the day", <code key="c">{visitorCode(hash)}</code>],
+  ];
 
   return (
-    <>
-      <PageToolbar
-        eyebrow={
-          <Link
-            href={`/dashboard/visitors?site=${encodeURIComponent(activeSite.id)}&days=${days}`}
-            className="okur-back"
-          >
-            <ArrowLeft size={12} aria-hidden="true" /> Visitors
-          </Link>
-        }
-        title={visitorName(hash)}
-        showDays={false}
+    <main id="main">
+      <Sky page="visitor" />
+      <PageBar
+        when={`${formatLongDay(first.ts)}, UTC`}
+        back={{ href: `/dashboard/visitors?site=${encodeURIComponent(site.id)}&days=${days}`, label: "Visitors" }}
       />
-
-      <div className="okur-profile">
-        <aside className="okur-profile-card">
-          <div className="okur-profile-top">
-            <VisitorAvatar hash={hash} size={74} />
-            <div className="okur-profile-id">
-              <span className="okur-visitor-code">{visitorCode(hash)}</span>
-              <span className="okur-muted">{formatLongDay(pageviews[0]!.ts)}</span>
-            </div>
+      <section className="lede person">
+        <div className="portrait">
+          <Face hash={hash} read={reads > 0} />
+          <div>
+            <h1 className="title">{visitorName(hash)}</h1>
+            <p>
+              {first.source === DIRECT_SOURCE ? "Came directly" : `Came from ${first.source}`} at {formatTime(first.ts)}
+              {live ? (
+                <>
+                  {" "}
+                  and is <b>still here</b>.
+                </>
+              ) : articles === 0 ? (
+                " and opened no article."
+              ) : reads === 0 ? (
+                ". No article was read to the end."
+              ) : (
+                <>
+                  {" "}
+                  and read{" "}
+                  <b>
+                    {reads === articles
+                      ? articles === 1
+                        ? "one article"
+                        : `all ${articles} articles`
+                      : `${reads} of ${articles} articles`}
+                  </b>{" "}
+                  to the end.
+                </>
+              )}
+            </p>
           </div>
+        </div>
+        <Facts
+          items={[
+            { label: "Pages", value: formatNumber(pageviews.length) },
+            { label: "Visits", value: formatNumber(visits), note: "that day" },
+            {
+              label: "Time reading",
+              value: engagedMs > 0 ? formatDuration(engagedMs) : live ? "Not yet" : "0s",
+              note: engagedMs > 0 || !live ? "tab in view" : "page still open",
+            },
+            {
+              label: "Read",
+              value: articles > 0 ? `${reads} of ${articles}` : "0",
+              note: articles === 1 ? "article" : "articles",
+            },
+          ]}
+        />
+      </section>
 
-          <dl className="okur-profile-ledger">
-            <div>
-              <dt>Location</dt>
-              <dd>
-                <CountryFlag code={detail.country} />
-                {countryName(detail.country)}
-              </dd>
-            </div>
-            <div>
-              <dt>Device</dt>
-              <dd>
-                <DeviceIcon device={detail.device} />
-                {deviceLabel(detail.device)}
-              </dd>
-            </div>
-            <div>
-              <dt>System</dt>
-              <dd>
-                <OsIcon os={detail.os} />
-                {detail.os}
-              </dd>
-            </div>
-            <div>
-              <dt>Browser</dt>
-              <dd>
-                <BrowserIcon browser={detail.browser} />
-                {detail.browser}
-              </dd>
-            </div>
-            <div>
-              <dt>First entry</dt>
-              <dd>
-                <SourceIcon source={pageviews[0]!.source} />
-                {pageviews[0]!.source}
-              </dd>
-            </div>
-          </dl>
+      <div className="head wide">
+        <h2>How far down they went</h2>
+        <p className="cap wide-only">
+          Depth is how much of the page they scrolled.
+          {pageviews.length > SHAFTS && ` The first ${SHAFTS} pages.`}
+        </p>
+        <p className="cap narrow-only">A longer bar means they scrolled further.</p>
+      </div>
+      <Shafts items={shafts} deep={pageviews.length === 1 && live ? 150 : 250} columnWidth={250} foot={96} />
 
-          <dl className="okur-profile-stats">
-            <div>
-              <dt>Pages</dt>
-              <dd>{pageviews.length}</dd>
-            </div>
-            <div>
-              <dt>Sessions</dt>
-              <dd>{sessions}</dd>
-            </div>
-            <div>
-              <dt>Engaged</dt>
-              <dd>{formatDuration(engagedMs)}</dd>
-            </div>
-            <div>
-              <dt>Articles read</dt>
-              <dd>
-                {reads}
-                <span className="okur-muted"> / {articles}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Events</dt>
-              <dd>{events.length}</dd>
-            </div>
-          </dl>
-
-          <p className="okur-profile-note">
-            <RotateCcw size={12} aria-hidden="true" />
-            This ID lives for one UTC day. No cookies, no IP address, no name or email: only what
-            this visitor did on the site that day.
-          </p>
-        </aside>
-
-        <section className="okur-timeline okur-timeline-connected" aria-label="Activity">
-          <ol>
-            {timeline.map((item, i) => {
-              if (item.kind === "session") {
-                return (
-                  <li key={`s-${i}`} className="okur-tl-session">
-                    <span>Session {item.index}</span>
-                    {item.gapMs !== null && (
-                      <span className="okur-muted">after {formatGap(item.gapMs)} away</span>
-                    )}
-                  </li>
-                );
-              }
-              if (item.kind === "arrival") {
-                const pv = item.pv;
-                const campaign = [pv.utmSource, pv.utmMedium, pv.utmCampaign].filter(Boolean).join(" / ");
-                return (
-                  <li key={`a-${i}`} className="okur-tl-item">
-                    <span className="okur-tl-icon" data-tone="arrival">
-                      <LogIn size={14} aria-hidden="true" />
-                    </span>
-                    <div className="okur-tl-body">
-                      <div className="okur-tl-line">
-                        {pv.source === DIRECT_SOURCE ? (
-                          <>Arrived directly</>
-                        ) : (
-                          <>
-                            Arrived from
-                            <span className="okur-chip">
-                              <SourceIcon source={pv.source} />
-                              {pv.source}
-                            </span>
-                          </>
-                        )}
-                        {campaign && <span className="okur-chip okur-chip-mono">utm {campaign}</span>}
-                      </div>
-                    </div>
-                    <time className="okur-tl-time">{formatTime(item.ts)}</time>
-                  </li>
-                );
-              }
-              if (item.kind === "view") {
-                const pv = item.pv;
-                return (
-                  <li key={`v-${i}`} className="okur-tl-item">
-                    <span
-                      className="okur-tl-icon"
-                      data-tone={pv.outcome ?? "view"}
-                    >
-                      <Eye size={14} aria-hidden="true" />
-                    </span>
-                    <div className="okur-tl-body">
-                      <div className="okur-tl-line">
-                        Viewed
-                        <Link href={articleHref(pv.path)} className="okur-chip okur-chip-link">
-                          {pv.title ? (
-                            <>
-                              <span className="okur-serif">{pv.title}</span>
-                              <span className="okur-mono okur-muted" style={{ fontSize: "0.72rem" }}>
-                                {pv.path}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="okur-mono">{pv.path}</span>
-                          )}
-                        </Link>
-                        {pv.outcome && (
-                          <span className="okur-outcome-tag" data-outcome={pv.outcome}>
-                            {OUTCOME_LABEL[pv.outcome]}
-                          </span>
-                        )}
-                      </div>
-                      <div className="okur-tl-meta">
-                        <span>engaged {formatDuration(pv.engagedMs)}</span>
-                        <span>scrolled {pv.maxScroll}%</span>
-                        {pv.words ? <span>{pv.words.toLocaleString()} words</span> : null}
-                      </div>
-                    </div>
-                    <time className="okur-tl-time">{formatTime(item.ts)}</time>
-                  </li>
-                );
-              }
-              const ev = item.ev;
-              const props = Object.entries(ev.props);
-              return (
-                <li key={`e-${i}`} className="okur-tl-item">
-                  <span className="okur-tl-icon" data-tone="event">
-                    <MousePointerClick size={14} aria-hidden="true" />
-                  </span>
-                  <div className="okur-tl-body">
-                    {props.length > 0 ? (
-                      <details className="okur-tl-details">
-                        <summary className="okur-tl-line">
-                          Triggered event
-                          <span className="okur-chip okur-chip-mono">{ev.name}</span>
-                          <span className="okur-muted">
-                            {props.length} {props.length === 1 ? "parameter" : "parameters"}
-                          </span>
-                        </summary>
-                        <dl className="okur-props">
-                          {props.map(([k, v]) => (
-                            <div key={k}>
-                              <dt>{k}</dt>
-                              <dd>{typeof v === "string" ? v : JSON.stringify(v)}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </details>
-                    ) : (
-                      <div className="okur-tl-line">
-                        Triggered event
-                        <span className="okur-chip okur-chip-mono">{ev.name}</span>
-                      </div>
-                    )}
-                  </div>
-                  <time className="okur-tl-time">{formatTime(item.ts)}</time>
-                </li>
-              );
-            })}
+      <div className="two">
+        <section>
+          <div className="head">
+            <h2>What happened</h2>
+          </div>
+          <ol className="story">
+            {story.map((line, i) => (
+              <li key={i}>
+                <time>{line.time}</time>
+                {line.mark ? <Swatch mark={line.mark} /> : <i className="dot" />}
+                <div>
+                  <p>{line.text}</p>
+                  {line.note && <small>{line.note}</small>}
+                  {line.props && line.props.length > 0 && (
+                    <dl className="props">
+                      {line.props.map(([key, value]) => (
+                        <div key={key}>
+                          <dt>{key}</dt>
+                          <dd>{typeof value === "string" ? value : JSON.stringify(value)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+              </li>
+            ))}
           </ol>
         </section>
+        <section>
+          <div className="head">
+            <h2>What Okur knows</h2>
+          </div>
+          <dl className="knows">
+            {known.map(([label, value, icon]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>
+                  {icon}
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="rest">
+            No cookies, no IP address, no name or email. At midnight UTC this name expires, and
+            tomorrow&apos;s visits cannot be joined to it.
+          </p>
+        </section>
       </div>
-    </>
+    </main>
   );
+}
+
+function away(ms: number): string {
+  const minutes = Math.round(ms / 60_000);
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest > 0 ? ` ${rest} min` : ""}`;
+}
+
+/** Turns the page views of one day into the shafts and the lines under them. */
+function tell(
+  { pageviews, events }: VisitorDetailData,
+  articleHref: (path: string) => string
+): { shafts: ShaftEntry[]; story: Line[]; visits: number } {
+  const byPage = new Map<string | null, VisitorEvent[]>();
+  const pages = new Set(pageviews.map((p) => p.id));
+  for (const event of events) {
+    const key = event.pageviewId && pages.has(event.pageviewId) ? event.pageviewId : null;
+    byPage.set(key, [...(byPage.get(key) ?? []), event]);
+  }
+  const eventLine = (e: VisitorEvent): Line => ({
+    time: formatTime(e.ts),
+    text: <b>{e.name}</b>,
+    props: Object.entries(e.props),
+  });
+
+  const shafts: ShaftEntry[] = [];
+  const story: Line[] = [];
+  let visits = 0;
+  let drawn = 0;
+  let before: number | null = null;
+  for (const page of pageviews) {
+    const at = Date.parse(page.ts);
+    if (before === null || at - before >= AWAY_MS) {
+      visits += 1;
+      if (before !== null) {
+        const gap = away(at - before);
+        if (drawn < SHAFTS) shafts.push({ gap: `${gap} away` });
+        story.push({ text: `Came back after ${gap}` });
+      }
+      const campaign = [page.utmCampaign, page.utmSource, page.utmMedium].filter(Boolean).join(", ");
+      story.push({
+        time: formatTime(page.ts),
+        text: page.source === DIRECT_SOURCE ? "Arrived directly" : `Arrived from ${page.source}`,
+        note: campaign ? `Campaign ${campaign}` : undefined,
+      });
+    }
+    before = at;
+
+    const own = byPage.get(page.id) ?? [];
+    if (drawn < SHAFTS) {
+      drawn += 1;
+      shafts.push({
+        above: formatTime(page.ts),
+        title: page.title ?? page.path,
+        below: own[0]?.name,
+        href: articleHref(page.path),
+        kind: page.outcome === "read" ? "r" : page.outcome === "skim" ? "s" : page.outcome ? "l" : "p",
+        width: 1,
+        depth: page.open ? 0.35 : page.maxScroll / 100,
+        figure: page.open ? "still open" : formatDuration(page.engagedMs),
+        foot: page.open
+          ? undefined
+          : page.outcome === "read"
+            ? "read"
+            : page.outcome === "skim"
+              ? "skimmed to the end"
+              : `${page.maxScroll}% scrolled`,
+        open: page.open,
+      });
+    }
+    story.push(pageLine(page, articleHref(page.path)), ...own.map(eventLine));
+  }
+  story.push(...(byPage.get(null) ?? []).map(eventLine));
+  return { shafts, story, visits };
+}
+
+function pageLine(page: VisitorPageview, href: string): Line {
+  const name = page.title ?? page.path;
+  const title = (
+    <QuickLink href={href}>
+      <b>{page.words ? `“${name}”` : name}</b>
+    </QuickLink>
+  );
+  const line = { time: formatTime(page.ts), mark: markOf(page.outcome, page.open) };
+  if (page.open) {
+    return { ...line, text: <>Opened {title}</>, note: "Time and depth arrive when they leave the page" };
+  }
+  const note = `${page.maxScroll}% scrolled${page.words ? `, ${countOf(page.words, "word")}` : ""}`;
+  if (!page.outcome) {
+    return { ...line, text: <>Looked at {title}</>, note: `${note}, ${formatDuration(page.engagedMs)}` };
+  }
+  return {
+    ...line,
+    text: (
+      <>
+        {DID[page.outcome]} {title} {page.outcome === "left_early" ? "after" : "in"} {formatDuration(page.engagedMs)}
+      </>
+    ),
+    note,
+  };
 }

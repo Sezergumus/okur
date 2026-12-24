@@ -64,7 +64,7 @@ pnpm db:seed-demo
 pnpm dev
 ```
 
-Open `http://localhost:3000/dashboard` to view the local Paper & Ink editorial panel (or switch to Night Reading mode in the sidebar).
+Open `http://localhost:3000/dashboard` to view the local panel. It follows your system's light or dark setting, and `Alt M` switches between day and night.
 
 ## Configuring Sites (UI, CLI, or `okur.yml`)
 

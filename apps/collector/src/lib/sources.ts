@@ -5,6 +5,9 @@
 
 export const DIRECT_SOURCE = "Direct / None";
 
+/** What people see. Filters and exports keep the stored name. */
+export const sourceLabel = (source: string): string => (source === DIRECT_SOURCE ? "Direct" : source);
+
 /** alias (lowercase host without www./m., or utm_source value) -> source name */
 const SOURCE_ALIASES: Record<string, string> = {
   "linkedin.com": "LinkedIn",

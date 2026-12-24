@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Suspense } from "react";
 import { CommandPalette } from "@/components/dashboard/CommandPalette";
-import { Sidebar } from "@/components/dashboard/Sidebar";
+import { TopBar } from "@/components/dashboard/TopBar";
 import { listDashboardSites, type DashboardSite } from "@/db/dashboard";
 import { requireDashboardPageAccess } from "@/lib/dashboard-session";
 
@@ -12,7 +11,7 @@ export default async function DashboardLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const dashboardMode = await requireDashboardPageAccess();
+  const mode = await requireDashboardPageAccess();
 
   // A failed connection is reported by the page itself (setup instructions).
   let sites: DashboardSite[] = [];
@@ -23,19 +22,19 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="okur-app">
-      <a href="#main-content" className="okur-skip-link">
+    <>
+      <a href="#main" className="skip">
         Skip to content
       </a>
-      <Suspense fallback={<aside className="okur-sidebar" />}>
-        <Sidebar sites={sites} mode={dashboardMode} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <CommandPalette sites={sites} />
-      </Suspense>
-      <main id="main-content" className="okur-main">
-        {children}
-      </main>
-    </div>
+      {/* Every page here is dynamic, so these can read the address without a Suspense boundary */}
+      <TopBar sites={sites} mode={mode} />
+      {children}
+      <footer>
+        <p>
+          Koru guards. <em>Okur</em> reads.
+        </p>
+      </footer>
+      <CommandPalette sites={sites} mode={mode} />
+    </>
   );
 }

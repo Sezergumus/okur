@@ -5,6 +5,18 @@ All notable changes to **Okur Analytics** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- The dashboard is redrawn around one ground line: what was read lies below it, what was skimmed or left early stays on the surface, and yellow only ever means read to the end. This covers every page, the shared page and the sign-in page, by day and by night, on desktop, tablet and phone.
+- Sources, countries, devices, browsers and systems show how many of their article views were read, not only how many visits they sent.
+- Every window is made of whole UTC days (or hours), and is compared with the same stretch of the window before.
+- A page that is still open is no longer counted as left early.
+- The Articles page can be limited to one section and shows how each article changed. The Visitors page counts everyone in the window and loads its list 40 at a time.
+
+### Fixed
+- Saving a site in the dashboard no longer drops article prefixes set through `okur.yml` or the CLI.
+
 ## [0.1.0] - 2026-12-22
 
 First public open-source release of **Okur Analytics** (*Koru guards, Okur reads*).

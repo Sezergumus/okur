@@ -12,16 +12,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Runs before the first paint, so the page never flashes in the other theme.
 const themeInitScript = `
 (function() {
-  try {
-    var stored = localStorage.getItem('okur.theme');
-    if (stored === 'dark' || stored === 'light') {
-      document.documentElement.setAttribute('data-theme', stored);
-    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    }
-  } catch (e) {}
+  var theme;
+  try { theme = localStorage.getItem('okur.theme'); } catch (e) {}
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  document.documentElement.setAttribute('data-theme', theme);
 })();
 `;
 
@@ -35,7 +34,11 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {/* The drawings read the side margin of the page from here */}
+        <div id="ruler" aria-hidden="true" />
+        {children}
+      </body>
     </html>
   );
 }

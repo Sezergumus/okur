@@ -1,204 +1,195 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DailyTrafficChart } from "@/components/dashboard/DailyTrafficChart";
+import { BarList } from "@/components/dashboard/BarList";
+import { Face, Facts, OutcomeLegend, Split } from "@/components/dashboard/bits";
+import { GroundChart } from "@/components/dashboard/GroundChart";
 import { SourceIcon } from "@/components/dashboard/icons";
-import { PageToolbar } from "@/components/dashboard/PageToolbar";
-import { RankedList } from "@/components/dashboard/RankedList";
-import { ReadSkimBar } from "@/components/dashboard/ReadSkimBar";
-import { SectionMarginView } from "@/components/dashboard/SectionMarginView";
-import { TabbedPanel } from "@/components/dashboard/TabbedPanel";
-import { clampDays, getArticleDetail, listDashboardSites } from "@/db/dashboard";
+import { PageBar } from "@/components/dashboard/PageBar";
+import { QuickLink } from "@/components/dashboard/QuickLink";
+import { SectionShafts } from "@/components/dashboard/SectionShafts";
+import { Sky } from "@/components/dashboard/Sky";
+import { clampDays, getArticleDetail, listDashboardSites, type ArticleDetailData } from "@/db/dashboard";
 import { requireDashboardPageAccess } from "@/lib/dashboard-session";
-import { firstParam } from "@/lib/format";
-import { formatDuration, READ_FRACTION } from "@/lib/reading";
+import {
+  firstParam,
+  formatChange,
+  formatClock,
+  formatNumber,
+  formatWindow,
+  pct,
+  WINDOW_LABELS,
+} from "@/lib/format";
+import { ENOUGH_VIEWS, pointsText } from "@/lib/overview-copy";
+import { formatDuration, humanizeSectionId, minReadMsForWords } from "@/lib/reading";
+import { sourceLabel } from "@/lib/sources";
+import { visitorName } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
 
-interface ArticleDetailPageProps {
+interface ArticlePageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function DashboardArticleDetailPage({
-  searchParams,
-}: ArticleDetailPageProps) {
+export default async function DashboardArticlePage({ searchParams }: ArticlePageProps) {
   await requireDashboardPageAccess();
 
   const params = await searchParams;
   const requestedSite = firstParam(params.site);
   const path = firstParam(params.path);
   const days = clampDays(firstParam(params.days));
-
-  if (!path || !path.startsWith("/")) {
-    notFound();
-  }
+  if (!path) notFound();
 
   const sites = await listDashboardSites();
-  if (sites.length === 0) {
-    notFound();
-  }
-  const activeSite = sites.find((s) => s.id === requestedSite) ?? sites[0]!;
-  const detail = await getArticleDetail(activeSite.id, path, days);
-  if (!detail) {
-    notFound();
-  }
+  const site = sites.find((s) => s.id === requestedSite) ?? sites[0];
+  if (!site) notFound();
+  const detail = await getArticleDetail(site.id, path, days);
+  if (!detail) notFound();
 
-  const { summary } = detail;
-  const readingWpm = activeSite.config.readingWpm;
-  const reachedEndPct =
-    summary.views > 0 ? Math.round((summary.reachedEndCount / summary.views) * 100) : 0;
-  const estMinutes =
-    summary.words && summary.words > 0 ? (summary.words / readingWpm).toFixed(1) : null;
-  const readThresholdSec =
-    summary.words && summary.words > 0
-      ? Math.round(((READ_FRACTION * summary.words) / readingWpm) * 60)
-      : null;
-  const windowLabel = days === 1 ? "Last 24 hours" : `Last ${days} days`;
-  const activeDays = detail.daily.filter((pt) => pt.views > 0);
-  const avgDailyViews =
-    activeDays.length > 0
-      ? Math.round(activeDays.reduce((sum, pt) => sum + pt.views, 0) / activeDays.length)
-      : 0;
+  const nowMs = Date.now();
+  const { summary, previous } = detail;
+  const outcomes = { reads: summary.readCount, skims: summary.skimCount, lefts: summary.leftEarlyCount };
+  const opened = outcomes.reads + outcomes.skims + outcomes.lefts;
+  const isArticle = opened > 0 || detail.sections.length > 0;
 
   return (
-    <>
-      <PageToolbar
-        eyebrow={
-          <Link
-            href={`/dashboard/articles?site=${encodeURIComponent(activeSite.id)}&days=${days}`}
-            className="okur-back"
-          >
-            <ArrowLeft size={12} aria-hidden="true" /> Articles
-          </Link>
-        }
-        title={
-          detail.title ? (
-            <span className="okur-article-detail-heading">
-              <span>{detail.title}</span>
-              <span className="okur-article-detail-path">{detail.path}</span>
-            </span>
-          ) : (
-            <span className="okur-mono okur-path-title">{detail.path}</span>
-          )
-        }
+    <main id="main">
+      <Sky page="article" />
+      <PageBar
+        when={formatWindow(days, nowMs)}
         days={days}
+        back={{ href: `/dashboard/articles?site=${encodeURIComponent(site.id)}&days=${days}`, label: "Articles" }}
       />
-
-      <dl className="okur-spec-ledger" aria-label="Article specification">
-        <div className="okur-spec-item">
-          <dt>Words</dt>
-          <dd>{summary.words && summary.words > 0 ? summary.words.toLocaleString() : "Not recorded"}</dd>
+      <section className="lede">
+        <div>
+          <h1 className="title">{detail.title ?? path}</h1>
+          <p>{finding(detail)}</p>
         </div>
-        <div className="okur-spec-item">
-          <dt>Est. read</dt>
-          <dd>{estMinutes ? `${estMinutes} min @ ${readingWpm} wpm` : "Pending"}</dd>
-        </div>
-        <div className="okur-spec-item">
-          <dt>Read threshold</dt>
-          <dd>{readThresholdSec !== null ? `${formatDuration(readThresholdSec * 1000)} + end` : "End sentinel"}</dd>
-        </div>
-        <div className="okur-spec-item">
-          <dt>Sections tracked</dt>
-          <dd>{detail.sections.length > 0 ? `${detail.sections.length} headings` : "None yet"}</dd>
-        </div>
-        <div className="okur-spec-item">
-          <dt>Window</dt>
-          <dd>
-            {windowLabel} · {summary.views.toLocaleString()} views
-          </dd>
-        </div>
-      </dl>
-
-      <section className="okur-kpi-strip" aria-label="Article metrics">
-        <div className="okur-kpi">
-          <div className="okur-kpi-label">Visitors</div>
-          <div className="okur-kpi-value">{summary.visitors.toLocaleString()}</div>
-          <div className="okur-kpi-sub">{summary.views.toLocaleString()} views</div>
-        </div>
-        <div
-          className={
-            readThresholdSec !== null && summary.medianEngagedMs >= readThresholdSec * 1000
-              ? "okur-kpi okur-kpi-hero"
-              : "okur-kpi"
-          }
-        >
-          <div className="okur-kpi-label">Median engaged</div>
-          <div className="okur-kpi-value">{formatDuration(summary.medianEngagedMs)}</div>
-          <div className="okur-kpi-sub">
-            P75 {formatDuration(summary.p75EngagedMs)}
-            {readThresholdSec !== null && ` · read from ${formatDuration(readThresholdSec * 1000)}`}
-          </div>
-        </div>
-        <div className="okur-kpi">
-          <div className="okur-kpi-label">Median scroll</div>
-          <div className="okur-kpi-value">{summary.medianScroll}%</div>
-          <div className="okur-kpi-sub">Deepest point per view</div>
-        </div>
-        <div className="okur-kpi">
-          <div className="okur-kpi-label">Reached end</div>
-          <div className="okur-kpi-value">{reachedEndPct}%</div>
-          <div className="okur-kpi-sub">
-            {summary.reachedEndCount} of {summary.views} views
-          </div>
-        </div>
-      </section>
-
-      <section className="okur-block">
-        <div className="okur-block-head">
-          <h2 className="okur-block-title">Reading outcomes</h2>
-          <span className="okur-block-note">Read vs skim vs left early</span>
-        </div>
-        <ReadSkimBar
-          readCount={summary.readCount}
-          skimCount={summary.skimCount}
-          leftEarlyCount={summary.leftEarlyCount}
-          words={summary.words}
-          readingWpm={readingWpm}
-        />
-      </section>
-
-      <section className="okur-block">
-        <div className="okur-block-head">
-          <h2 className="okur-block-title">Where readers slow down</h2>
-          <span className="okur-block-note">
-            Median dwell per section. Tunnel width shows reader reach; select a heading to inspect.
-          </span>
-        </div>
-        <SectionMarginView sections={detail.sections} />
-      </section>
-
-      <div className="okur-grid okur-grid-split">
-        <DailyTrafficChart
-          data={detail.daily}
-          compact
-          referenceLine={
-            avgDailyViews > 0
-              ? { value: avgDailyViews, label: `Avg ${avgDailyViews}/${days === 1 ? "h" : "d"}` }
-              : undefined
-          }
-        />
-        <TabbedPanel
-          tabs={[
+        <Facts
+          items={[
             {
-              value: "sources",
-              label: "Sources",
-              content: (
-                <RankedList
-                  columns={["Source", "Visitors", "Views"]}
-                  rows={detail.sources.map((s) => ({
-                    key: s.name,
-                    icon: <SourceIcon source={s.name} />,
-                    label: s.name,
-                    values: [s.visitors.toLocaleString(), s.views.toLocaleString()],
-                    bar: s.visitors,
-                  }))}
-                />
-              ),
+              label: "Visitors",
+              value: formatNumber(summary.visitors),
+              note: formatChange(summary.visitors, previous.visitors),
+            },
+            summary.words
+              ? { label: "Length", value: formatNumber(summary.words), note: "words" }
+              : {
+                  label: "Views",
+                  value: formatNumber(summary.views),
+                  note: formatChange(summary.views, previous.views),
+                },
+            summary.words
+              ? {
+                  label: "Counts as read",
+                  value: formatDuration(minReadMsForWords(summary.words, site.config.readingWpm)),
+                  note: "and the end reached",
+                }
+              : { label: "Median depth", value: `${summary.medianScroll}%`, note: "scrolled" },
+            {
+              label: "Median time",
+              value: formatDuration(summary.medianEngagedMs),
+              note: formatChange(summary.medianEngagedMs, previous.medianEngagedMs),
             },
           ]}
         />
+      </section>
+
+      {opened > 0 && (
+        <section className="outcome">
+          <Split {...outcomes} max={opened} />
+          <OutcomeLegend {...outcomes} />
+          <p className="rest">
+            {formatNumber(summary.views)} {summary.views === 1 ? "view" : "views"} of <code>{path}</code>. Half of them
+            scrolled {summary.medianScroll}% or further, and a quarter stayed {formatDuration(summary.p75EngagedMs)} or
+            longer.
+          </p>
+        </section>
+      )}
+
+      {isArticle && <SectionShafts sections={detail.sections} />}
+
+      <div className="two">
+        <section>
+          <div className="head">
+            <h2>{isArticle ? "Who sends its readers" : "Who sends visitors here"}</h2>
+          </div>
+          <BarList
+            rows={detail.sources.map((s) => ({ ...s, key: s.name, name: sourceLabel(s.name), icon: <SourceIcon source={s.name} /> }))}
+            sortable
+            empty="No visits in this window."
+          />
+        </section>
+        {isArticle && (
+          <section>
+            <div className="head">
+              <h2>Read it lately</h2>
+            </div>
+            <ol className="slim">
+              {detail.latestReaders.map((r) => (
+                <li key={r.hash}>
+                  <Face hash={r.hash} read />
+                  <div>
+                    <QuickLink
+                      className="who"
+                      href={`/dashboard/visitor?site=${encodeURIComponent(site.id)}&id=${r.hash}&days=${days}`}
+                    >
+                      {visitorName(r.hash)}
+                    </QuickLink>
+                    <p>
+                      {sourceLabel(r.source)}, {formatClock(r.ts, nowMs)}
+                    </p>
+                  </div>
+                  <b>{formatDuration(r.engagedMs)}</b>
+                </li>
+              ))}
+              {detail.latestReaders.length === 0 && <li className="none">Nobody finished it in this window.</li>}
+            </ol>
+          </section>
+        )}
       </div>
+
+      <div className="head wide">
+        <h2>Over time</h2>
+      </div>
+      <GroundChart
+        title="This page over time"
+        points={detail.daily}
+        hourly={days === 1}
+        visitors={summary.visitors}
+        views={summary.views}
+        launches={[]}
+      />
+    </main>
+  );
+}
+
+function finding({ summary, previous, sections, days }: ArticleDetailData): React.ReactNode {
+  const opened = summary.readCount + summary.skimCount + summary.leftEarlyCount;
+  if (summary.views === 0) return `Nobody opened this page in the last ${WINDOW_LABELS[days]}.`;
+  if (opened === 0) {
+    return summary.words
+      ? "Somebody has it open now. Time and depth arrive when they leave the page."
+      : "This page has no article markup, so Okur counts its visits and cannot tell who read it.";
+  }
+  const rate = pct(summary.readCount, opened);
+  const before = pct(previous.reads, previous.articleViews);
+  const longest = sections.reduce<(typeof sections)[number] | null>(
+    (top, s) => (s.medianDwellMs > (top?.medianDwellMs ?? 0) ? s : top),
+    null
+  );
+  const comparable = opened >= ENOUGH_VIEWS && previous.articleViews >= ENOUGH_VIEWS && rate !== before;
+  return (
+    <>
+      <b>{rate}%</b> read it to the end
+      {comparable &&
+        `, ${pointsText(rate - before)} ${rate > before ? "more" : "less"} than in the ${WINDOW_LABELS[days]} before`}
+      .
+      {longest && (
+        <>
+          {" "}
+          They stayed longest at <b>“{longest.title || humanizeSectionId(longest.sectionId)}”</b>.
+        </>
+      )}
     </>
   );
 }

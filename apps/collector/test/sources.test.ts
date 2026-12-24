@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { canonicalSource, DIRECT_SOURCE } from "@/lib/sources";
-import { isVisitorHash, visitorAvatarDataUri, visitorCode, visitorName } from "@/lib/visitor";
+import { isVisitorHash, visitorAvatarSvg, visitorCode, visitorName } from "@/lib/visitor";
 
 describe("canonicalSource", () => {
   it("merges referrer hosts and utm_source spellings into one source", () => {
@@ -34,14 +34,12 @@ describe("visitor display helpers", () => {
   it("is deterministic per hash", () => {
     expect(visitorName(hash)).toBe(visitorName(hash));
     expect(visitorCode(hash)).toBe(hash.slice(0, 6));
-    expect(visitorAvatarDataUri(hash)).toBe(visitorAvatarDataUri(hash));
-    expect(visitorAvatarDataUri(hash)).not.toBe(visitorAvatarDataUri(otherHash));
+    expect(visitorAvatarSvg(hash)).toBe(visitorAvatarSvg(hash));
+    expect(visitorAvatarSvg(hash)).not.toBe(visitorAvatarSvg(otherHash));
   });
 
-  it("renders a themed Notionists SVG data URI without metadata", () => {
-    const uri = visitorAvatarDataUri(hash);
-    expect(uri.startsWith("data:image/svg+xml;base64,")).toBe(true);
-    const svg = Buffer.from(uri.slice("data:image/svg+xml;base64,".length), "base64").toString("utf8");
+  it("renders a themed Notionists SVG without metadata", () => {
+    const svg = visitorAvatarSvg(hash);
     expect(svg).toContain("<svg");
     expect(svg).not.toContain("<metadata");
     expect(svg).toContain("#191714");

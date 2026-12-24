@@ -1,1035 +1,801 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import {
-  Activity,
-  Check,
-  Copy,
-  EyeOff,
-  ExternalLink,
-  Globe,
-  Link2,
-  Plus,
-  RefreshCw,
-  Send,
-  Settings2,
-  Trash2,
-} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import type { DashboardSite, SiteSectionConfig } from "@/db/dashboard";
+import { useEffect, useRef, useState } from "react";
+import type { DashboardSite, SitePulse, SiteSectionConfig } from "@/db/dashboard";
 import type { LiveHitStatus } from "@/db/sites";
+import { countOf } from "@/lib/format";
+import { formatDuration, minReadMsForWords } from "@/lib/reading";
+import { MAX_READING_WPM, MAX_SITE_SECTIONS, MIN_READING_WPM } from "@/lib/site-config";
+import { lanternUrl } from "./art/lantern";
+import { useIsomorphicLayoutEffect } from "./art/use-drawing";
+import { CodeBlock, collectorBase, CopyButton, snippetText, SNIPPETS, type SnippetKind } from "./Snippet";
 
 interface SitesManagerProps {
   initialSites: DashboardSite[];
+  pulse: Record<string, SitePulse>;
   writable: boolean;
   initialCollectorHost: string | null;
   allowLocalhostEnv: boolean;
+  /** From the address: which site to open, and whether to start with a new one. */
+  requestedSite: string | null;
+  startNew: boolean;
 }
 
-type RightTab = "setup" | "edit";
-type SnippetTab = "html" | "next" | "npm" | "article";
+type Tab = "setup" | "settings";
+
+function Lamp({ lit }: { lit: boolean }) {
+  const [src, setSrc] = useState<string>();
+  useIsomorphicLayoutEffect(() => setSrc(lanternUrl(lit)), [lit]);
+  return <img className="lamp" alt="" src={src} width={44} height={77} />;
+}
+
+export function SitesManager({
+  initialSites,
+  pulse,
+  writable,
+  initialCollectorHost,
+  allowLocalhostEnv,
+  requestedSite,
+  startNew,
+}: SitesManagerProps) {
+  const router = useRouter();
+  const [sites, setSites] = useState(initialSites);
+  const [selectedId, setSelectedId] = useState(
+    initialSites.find((s) => s.id === requestedSite)?.id ?? initialSites[0]?.id ?? null
+  );
+  const [adding, setAdding] = useState(startNew || initialSites.length === 0);
+  const [tab, setTab] = useState<Tab>("setup");
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef(0);
+  const [host, setHost] = useState(initialCollectorHost ?? "");
+
+  useEffect(() => {
+    if (!initialCollectorHost) setHost(window.location.host);
+  }, [initialCollectorHost]);
+
+  // The site menu in the header and the search box change the address, not this component
+  useEffect(() => {
+    if (requestedSite) {
+      setSelectedId(requestedSite);
+      setAdding(startNew);
+    }
+  }, [requestedSite, startNew]);
+
+  const say = (text: string) => {
+    setNotice(text);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 3200);
+  };
+
+  const site = sites.find((s) => s.id === selectedId) ?? sites[0] ?? null;
+  const replace = (next: DashboardSite) =>
+    setSites((all) =>
+      all.some((s) => s.id === next.id) ? all.map((s) => (s.id === next.id ? next : s)) : [...all, next]
+    );
+
+  return (
+    <div className="sites">
+      <section className="site-list">
+        <div className="head">
+          <h1 className="title">Sites</h1>
+        </div>
+        {sites.length > 0 && (
+          <ul id="siteList">
+            {sites.map((s) => {
+              const beat = pulse[s.id];
+              const lit = beat?.alive ?? false;
+              return (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    aria-pressed={!adding && s.id === site?.id}
+                    onClick={() => {
+                      setSelectedId(s.id);
+                      setAdding(false);
+                      // Keeps the header and the links on the same site without a round trip
+                      window.history.replaceState(null, "", `?site=${encodeURIComponent(s.id)}`);
+                    }}
+                  >
+                    <Lamp lit={lit} />
+                    <b>{s.name}</b>
+                    <span>{s.domains[0]}</span>
+                    <small>{lit ? `${countOf(beat?.viewsToday ?? 0, "view")} today` : "No visits lately"}</small>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {writable ? (
+          <button type="button" className="btn hollow" onClick={() => setAdding(true)} disabled={adding}>
+            Add a site
+          </button>
+        ) : (
+          <p className="help">
+            This panel can only read, because <code>DATABASE_URL</code> is not set. Add or change sites with{" "}
+            <code>pnpm site:add</code> or <code>pnpm site:sync</code>.
+          </p>
+        )}
+        {allowLocalhostEnv && (
+          <p className="help">
+            <code>ALLOW_LOCALHOST_ORIGIN=1</code> is on, so visits from localhost count for every site.
+          </p>
+        )}
+      </section>
+
+      <section className="site-page">
+        {adding || !site ? (
+          <>
+            <h2 className="big-h">Add a site</h2>
+            <SiteForm
+              key="new"
+              site={null}
+              taken={sites.map((s) => s.id)}
+              writable={writable}
+              onCancel={sites.length > 0 ? () => setAdding(false) : undefined}
+              onSaved={(saved) => {
+                replace(saved);
+                setSelectedId(saved.id);
+                setAdding(false);
+                setTab("setup");
+                say("Site added. Now put the script on it.");
+                router.replace(`/dashboard/sites?site=${encodeURIComponent(saved.id)}`);
+                router.refresh();
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <div className="tabs" role="tablist" aria-label={site.name}>
+              {(
+                [
+                  ["setup", "Setup"],
+                  ["settings", "Settings"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  id={`tab-${key}`}
+                  aria-selected={tab === key}
+                  aria-controls="site-panel"
+                  onClick={() => setTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div id="site-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+              {tab === "setup" ? (
+                <SiteSetup
+                  key={site.id}
+                  site={site}
+                  writable={writable}
+                  host={host}
+                  onHost={setHost}
+                  onShare={(shareToken, text) => {
+                    replace({ ...site, shareToken });
+                    say(text);
+                    router.refresh();
+                  }}
+                />
+              ) : (
+                <SiteForm
+                  key={site.id}
+                  site={site}
+                  taken={[]}
+                  writable={writable}
+                  onSaved={(saved) => {
+                    replace(saved);
+                    say("Saved");
+                    router.refresh();
+                  }}
+                />
+              )}
+            </div>
+          </>
+        )}
+      </section>
+      <p className={notice ? "toast on" : "toast"} role="status">
+        {notice}
+      </p>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+interface VerifyResponse {
+  ok: boolean;
+  message?: string;
+  latencyMs?: number;
+  liveStatus?: LiveHitStatus;
+}
+
+function ago(iso: string): string {
+  const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${countOf(minutes, "minute")} ago`;
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? `${countOf(hours, "hour")} ago` : `${countOf(Math.round(hours / 24), "day")} ago`;
+}
+
+function SiteSetup({
+  site,
+  writable,
+  host,
+  onHost,
+  onShare,
+}: {
+  site: DashboardSite;
+  writable: boolean;
+  host: string;
+  onHost: (host: string) => void;
+  onShare: (token: string | null, said: string) => void;
+}) {
+  const [kind, setKind] = useState<SnippetKind>("html");
+  const [busy, setBusy] = useState<"send_test" | "check" | null>(null);
+  const [answer, setAnswer] = useState<{ lit: boolean; head: string; text: string } | null>(null);
+  const base = collectorBase(host);
+  const snippet = SNIPPETS.find((s) => s.kind === kind)!;
+  const exact = site.domains.filter((d) => !d.startsWith("*."));
+
+  const verify = async (mode: "send_test" | "check") => {
+    setBusy(mode);
+    try {
+      const res = await fetch("/api/dashboard/sites/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: site.id, mode }),
+      });
+      const data = (await res.json()) as VerifyResponse;
+      const latest = data.liveStatus?.latestHit;
+      if (!data.ok) {
+        setAnswer({ lit: false, head: "That did not work.", text: data.message ?? "Try again in a moment." });
+      } else if (mode === "send_test") {
+        setAnswer({
+          lit: true,
+          head: "It works.",
+          text: `The visit was accepted, saved, read back and removed, in ${data.latencyMs ?? 0} ms.`,
+        });
+      } else if (latest) {
+        setAnswer({
+          lit: true,
+          head: "Visits are arriving.",
+          text: `${countOf(data.liveStatus?.totalViews24h ?? 0, "view")} in the last 24 hours, the latest ${ago(latest.ts)} on ${latest.path}.`,
+        });
+      } else {
+        setAnswer({
+          lit: false,
+          head: "Nothing yet.",
+          text: `Open ${site.domains[0]} in another tab, then look again. If you excluded this browser, use a different one.`,
+        });
+      }
+    } catch {
+      setAnswer({ lit: false, head: "Okur could not be reached.", text: "Try again in a moment." });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <>
+      <section>
+        <h2>Add the script</h2>
+        <p>Put it once in the head of every page. It is under 3 KB and sets no cookie.</p>
+        <div className="snip">
+          <div className="sort" role="group" aria-label="Kind of site">
+            {SNIPPETS.map((s) => (
+              <button key={s.kind} type="button" aria-pressed={kind === s.kind} onClick={() => setKind(s.kind)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <label className="host">
+            Okur runs at{" "}
+            <input value={host} onChange={(e) => onHost(e.target.value)} spellCheck={false} autoComplete="off" />
+          </label>
+        </div>
+        <CodeBlock goes={snippet.goes} text={snippetText(kind, site.id, base)} />
+        {kind === "article" && (
+          <p className="help">
+            Okur measures each section that starts with a heading, and counts the article as read only when the
+            end marker is reached.
+          </p>
+        )}
+      </section>
+
+      <section>
+        <h2>Check that it works</h2>
+        <p>
+          The test sends one made-up visit all the way through and removes it again. The other button looks for
+          real ones.
+        </p>
+        <p className="acts">
+          <button
+            type="button"
+            className="btn"
+            disabled={busy !== null || !writable}
+            onClick={() => void verify("send_test")}
+          >
+            {busy === "send_test" ? "Sending" : "Send a test visit"}
+          </button>
+          <button type="button" className="btn hollow" disabled={busy !== null} onClick={() => void verify("check")}>
+            {busy === "check" ? "Looking" : "Look for real visits"}
+          </button>
+        </p>
+        <div className="answer" role="status">
+          {answer && (
+            <>
+              <Lamp lit={answer.lit} />
+              <span>
+                <b>{answer.head}</b> {answer.text}
+              </span>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section>
+        <h2>Leave yourself out</h2>
+        <p>
+          Open your site once from this link in every browser you use. Your own visits are skipped from then on.
+        </p>
+        {exact.map((domain) => {
+          const at = domain === "::1" ? "[::1]" : domain;
+          const url = `${/^(localhost|127\.0\.0\.1|::1)$/.test(domain) ? "http" : "https"}://${at}/?notrack=`;
+          return (
+            <div key={domain} className="link">
+              <code>{url}1</code>
+              <CopyButton text={`${url}1`} label={`Copy the link for ${domain}`} />
+              <a href={`${url}1`} target="_blank" rel="noreferrer">
+                Open
+              </a>
+              <a href={`${url}0`} target="_blank" rel="noreferrer">
+                Count me again
+              </a>
+            </div>
+          );
+        })}
+        {exact.length === 0 && (
+          <p>
+            This site only has wildcard domains. Add <code>/?notrack=1</code> to any address on it.
+          </p>
+        )}
+      </section>
+
+      <ShareLink site={site} base={base} writable={writable} onShare={onShare} />
+    </>
+  );
+}
+
+function ShareLink({
+  site,
+  base,
+  writable,
+  onShare,
+}: {
+  site: DashboardSite;
+  base: string;
+  writable: boolean;
+  onShare: (token: string | null, said: string) => void;
+}) {
+  const [asking, setAsking] = useState<"rotate" | "revoke" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const yes = useRef<HTMLButtonElement>(null);
+  const url = `${base}/share/${site.shareToken}`;
+
+  useEffect(() => {
+    if (asking) yes.current?.focus();
+  }, [asking]);
+
+  const act = async (action: "rotate" | "revoke") => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/dashboard/sites/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: site.id, action }),
+      });
+      const data = (await res.json()) as { shareToken?: string | null; message?: string };
+      if (!res.ok) {
+        setError(data.message ?? "The link could not be changed.");
+        return;
+      }
+      setAsking(null);
+      onShare(
+        data.shareToken ?? null,
+        action === "revoke"
+          ? "Sharing is off"
+          : site.shareToken
+            ? "New link ready, the old one no longer works"
+            : "Link created"
+      );
+    } catch {
+      setError("Okur could not be reached. Try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section>
+      <h2>Share the numbers</h2>
+      <p>Anyone with the link sees totals, articles, sources and countries. They never see a single visitor.</p>
+      {site.shareToken ? (
+        <>
+          <div className="link">
+            <code>{url}</code>
+            <CopyButton text={url} label="Copy the shared link" />
+            <a href={`/share/${encodeURIComponent(site.shareToken)}`} target="_blank" rel="noreferrer">
+              Open
+            </a>
+          </div>
+          {writable &&
+            (asking ? (
+              <p className="ask" role="alertdialog" aria-label="Please confirm">
+                {asking === "revoke" ? "Turn sharing off?" : "Make a new link?"} The{" "}
+                {asking === "revoke" ? "link stops" : "old one stops"} working for everyone who has it.
+                <button ref={yes} type="button" className="btn" disabled={busy} onClick={() => void act(asking)}>
+                  {asking === "revoke" ? "Turn off" : "Make a new link"}
+                </button>
+                <button type="button" className="btn hollow" onClick={() => setAsking(null)}>
+                  Keep it
+                </button>
+              </p>
+            ) : (
+              <p className="acts plain">
+                <button type="button" onClick={() => setAsking("rotate")}>
+                  Make a new link
+                </button>
+                <button type="button" onClick={() => setAsking("revoke")}>
+                  Turn sharing off
+                </button>
+              </p>
+            ))}
+        </>
+      ) : writable ? (
+        <p className="acts">
+          <button type="button" className="btn hollow" disabled={busy} onClick={() => void act("rotate")}>
+            {busy ? "Creating" : "Create a link"}
+          </button>
+        </p>
+      ) : (
+        <p>Sharing is off for this site.</p>
+      )}
+      {error && (
+        <p className="err" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 
 interface SectionDraft {
-  _key: string;
-  id: string;
+  key: number;
+  /** Sections saved before keep their ID, because links and filters use it. */
+  id: string | null;
   label: string;
   prefix: string;
   isArticle: boolean;
 }
 
-let draftCounter = 0;
-function nextDraftKey(): string {
-  draftCounter += 1;
-  return `sec-${draftCounter}`;
+const slug = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32);
+
+function toSections(drafts: SectionDraft[]): SiteSectionConfig[] {
+  const used = new Set(drafts.flatMap((d) => (d.id ? [d.id] : [])));
+  return drafts
+    .filter((d) => d.label.trim())
+    .map((d) => {
+      let id = d.id;
+      if (!id) {
+        const stem = slug(d.label) || slug(d.prefix) || "section";
+        id = stem === "all" || stem === "other" ? `${stem}-pages` : stem;
+        for (let n = 2; used.has(id); n += 1) id = `${stem.slice(0, 28)}-${n}`;
+        used.add(id);
+      }
+      return {
+        id,
+        label: d.label.trim(),
+        prefix: d.prefix.trim(),
+        ...(d.isArticle ? { isArticle: true } : {}),
+      };
+    });
 }
 
-interface VerifyResponse {
-  ok: boolean;
-  mode: "check" | "send_test";
-  message?: string;
-  latencyMs?: number;
-  probeOrigin?: string;
-  liveStatus?: LiveHitStatus;
+/** Every row says what it is and why on the left, and holds its control on the right. */
+function Field({
+  id,
+  name,
+  help,
+  children,
+}: {
+  id?: string;
+  name: string;
+  help: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="field">
+      <div>
+        {id ? <label htmlFor={id}>{name}</label> : <p className="lab">{name}</p>}
+        <p className="help" id={id ? `${id}Help` : undefined}>
+          {help}
+        </p>
+      </div>
+      <div>{children}</div>
+    </div>
+  );
 }
 
-function toSectionDrafts(sections: SiteSectionConfig[]): SectionDraft[] {
-  return sections.map((s) => ({
-    _key: nextDraftKey(),
-    id: s.id,
-    label: s.label,
-    prefix: s.prefix,
-    isArticle: Boolean(s.isArticle),
-  }));
-}
-
-function formatRelativeTime(iso: string): string {
-  const diffSec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 60) return `${diffSec}s ago`;
-  const mins = Math.round(diffSec / 60);
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
-}
-
-function buildDomainUrl(domain: string, query: string): string {
-  const clean = domain.trim().toLowerCase();
-  const isLocal = clean === "localhost" || clean === "127.0.0.1" || clean === "::1";
-  const proto = isLocal ? "http" : "https";
-  const host = clean === "::1" ? "[::1]" : clean;
-  return `${proto}://${host}/${query}`;
-}
-
-export function SitesManager({
-  initialSites,
+function SiteForm({
+  site,
+  taken,
   writable,
-  initialCollectorHost,
-  allowLocalhostEnv,
-}: SitesManagerProps) {
-  const router = useRouter();
-  const [sites, setSites] = useState<DashboardSite[]>(initialSites);
-  const [selectedId, setSelectedId] = useState<string | null>(initialSites[0]?.id ?? null);
-  const [rightTab, setRightTab] = useState<RightTab>(initialSites.length === 0 ? "edit" : "setup");
-  const [isCreating, setIsCreating] = useState<boolean>(initialSites.length === 0);
-
-  // Form state
-  const [formId, setFormId] = useState<string>("");
-  const [formName, setFormName] = useState<string>("");
-  const [formDomains, setFormDomains] = useState<string>("");
-  const [formWpm, setFormWpm] = useState<string>("230");
-  const [formSections, setFormSections] = useState<SectionDraft[]>([]);
+  onSaved,
+  onCancel,
+}: {
+  site: DashboardSite | null;
+  taken: string[];
+  writable: boolean;
+  onSaved: (site: DashboardSite) => void;
+  onCancel?: () => void;
+}) {
+  const form = useRef<HTMLFormElement>(null);
+  const nextKey = useRef(0);
+  const draft = (s?: SiteSectionConfig): SectionDraft => ({
+    key: (nextKey.current += 1),
+    id: s?.id ?? null,
+    label: s?.label ?? "",
+    prefix: s?.prefix ?? "/",
+    isArticle: Boolean(s?.isArticle),
+  });
+  const [name, setName] = useState(site?.name ?? "");
+  const [id, setId] = useState(site?.id ?? "");
+  const [ownId, setOwnId] = useState(false);
+  const [domains, setDomains] = useState(site?.domains.join("\n") ?? "");
+  const [wpm, setWpm] = useState(String(site?.config.readingWpm ?? 230));
+  const [sections, setSections] = useState<SectionDraft[]>(() => (site?.config.sections ?? []).map(draft));
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [formNotice, setFormNotice] = useState<string | null>(null);
 
-  // Setup & Verify state
-  const [collectorHost, setCollectorHost] = useState<string>(
-    initialCollectorHost || "analytics.example.com"
-  );
-  const [snippetTab, setSnippetTab] = useState<SnippetTab>("html");
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [verifying, setVerifying] = useState<"check" | "send_test" | null>(null);
-  const [verifyResult, setVerifyResult] = useState<VerifyResponse | null>(null);
-  const [shareBusy, setShareBusy] = useState(false);
-  const [confirmShareAction, setConfirmShareAction] = useState<"rotate" | "revoke" | null>(null);
+  const speed = Number(wpm);
+  const speedOk = speed >= MIN_READING_WPM && speed <= MAX_READING_WPM;
+  const focus = (selector: string) => form.current?.querySelector<HTMLElement>(selector)?.focus();
+  const change = (key: number, patch: Partial<SectionDraft>) =>
+    setSections((all) => all.map((s) => (s.key === key ? { ...s, ...patch } : s)));
 
-  useEffect(() => {
-    if (!confirmShareAction) return;
-    const timer = window.setTimeout(() => setConfirmShareAction(null), 4500);
-    return () => window.clearTimeout(timer);
-  }, [confirmShareAction]);
-
-  useEffect(() => {
-    if (!initialCollectorHost && typeof window !== "undefined") {
-      setCollectorHost(window.location.host);
-    }
-  }, [initialCollectorHost]);
-
-  const selectedSite = useMemo(
-    () => sites.find((s) => s.id === selectedId) ?? sites[0] ?? null,
-    [sites, selectedId]
-  );
-
-  const loadSiteIntoForm = (site: DashboardSite) => {
-    setIsCreating(false);
-    setFormId(site.id);
-    setFormName(site.name);
-    setFormDomains(site.domains.join("\n"));
-    setFormWpm(String(site.config.readingWpm));
-    setFormSections(toSectionDrafts(site.config.sections));
-    setFormError(null);
-    setFormNotice(null);
-  };
-
-  const startNewSite = () => {
-    setIsCreating(true);
-    setFormId("");
-    setFormName("");
-    setFormDomains("");
-    setFormWpm("230");
-    setFormSections([
-      { _key: nextDraftKey(), id: "blog", label: "Blog", prefix: "/blog", isArticle: true },
-    ]);
-    setFormError(null);
-    setFormNotice(null);
-    setConfirmShareAction(null);
-    setRightTab("edit");
-  };
-
-  const openSetupFor = (site: DashboardSite) => {
-    setSelectedId(site.id);
-    setIsCreating(false);
-    setRightTab("setup");
-    setVerifyResult(null);
-    setFormError(null);
-    setConfirmShareAction(null);
-  };
-
-  const openEditFor = (site: DashboardSite) => {
-    setSelectedId(site.id);
-    loadSiteIntoForm(site);
-    setConfirmShareAction(null);
-    setRightTab("edit");
-  };
-
-  const copyText = async (key: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      window.setTimeout(() => {
-        setCopiedKey((prev) => (prev === key ? null : prev));
-      }, 1800);
-    } catch {
-      // Ignore clipboard permission errors.
-    }
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!writable || saving) return;
-
+    const hosts = domains.split(/[\s,]+/).filter(Boolean);
+    const unfinished = sections.find((s) => s.label.trim() && !s.prefix.trim());
+    const wrong: [string, string] | null = !name.trim()
+      ? ["#fName", "Give the site a name."]
+      : !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)
+        ? ["#fId", "The ID can only have lowercase letters, numbers, hyphens and underscores."]
+        : taken.includes(id)
+          ? ["#fId", "Another site already uses this ID."]
+          : hosts.length === 0
+            ? ["#fDom", "Add at least one domain, or no visit will be accepted."]
+            : !speedOk
+              ? ["#fWpm", `Choose a reading speed between ${MIN_READING_WPM} and ${MAX_READING_WPM}.`]
+              : unfinished
+                ? [`[data-prefix="${unfinished.key}"]`, "Every section needs the path it starts with."]
+                : null;
+    if (wrong) {
+      setError(wrong[1]);
+      focus(wrong[0]);
+      return;
+    }
     setSaving(true);
-    setFormError(null);
-    setFormNotice(null);
-
-    const domains = formDomains
-      .split(/[\s,]+/)
-      .map((d) => d.trim())
-      .filter(Boolean);
-
-    const sections = formSections
-      .filter((s) => s.id.trim() || s.prefix.trim())
-      .map((s) => ({
-        id: s.id.trim().toLowerCase(),
-        label: s.label.trim() || s.id.trim(),
-        prefix: s.prefix.trim(),
-        ...(s.isArticle ? { isArticle: true } : {}),
-      }));
-
+    setError(null);
     try {
       const res = await fetch("/api/dashboard/sites", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: formId.trim().toLowerCase(),
-          name: formName.trim(),
-          domains,
+          id,
+          name: name.trim(),
+          domains: hosts,
           config: {
-            readingWpm: Number.parseInt(formWpm, 10) || 230,
-            sections,
+            readingWpm: speed,
+            sections: toSections(sections),
+            // Not editable here, but it must survive a save
+            articlePrefixes: site?.config.articlePrefixes ?? [],
           },
         }),
       });
-      const payload = (await res.json()) as {
-        site?: DashboardSite;
-        created?: boolean;
-        message?: string;
-      };
-
-      if (!res.ok || !payload.site) {
-        setFormError(payload.message ?? "Could not save site.");
+      const data = (await res.json()) as { site?: DashboardSite; message?: string };
+      if (!res.ok || !data.site) {
+        setError(data.message ?? "The site could not be saved.");
         return;
       }
-
-      const saved = payload.site;
-      setSites((prev) => {
-        const exists = prev.some((item) => item.id === saved.id);
-        return exists
-          ? prev.map((item) => (item.id === saved.id ? saved : item))
-          : [...prev, saved];
-      });
-      setSelectedId(saved.id);
-      setIsCreating(false);
-      setFormNotice(
-        payload.created
-          ? `Site "${saved.id}" created. Copy the snippet below and verify ingestion.`
-          : `Saved changes to "${saved.id}".`
-      );
-      if (payload.created) {
-        setRightTab("setup");
-        setVerifyResult(null);
-      } else {
-        loadSiteIntoForm(saved);
-      }
-      router.refresh();
+      setDomains(data.site.domains.join("\n"));
+      setSections(data.site.config.sections.map(draft));
+      onSaved(data.site);
     } catch {
-      setFormError("Network error while saving site.");
+      setError("Okur could not be reached. Try again in a moment.");
     } finally {
       setSaving(false);
     }
   };
 
-  const runVerify = async (mode: "check" | "send_test") => {
-    if (!selectedSite || verifying) return;
-    setVerifying(mode);
-    try {
-      const res = await fetch("/api/dashboard/sites/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ siteId: selectedSite.id, mode }),
-      });
-      const data = (await res.json()) as VerifyResponse;
-      setVerifyResult(data);
-    } catch {
-      setVerifyResult({
-        ok: false,
-        mode,
-        message: "Failed to reach the verification endpoint.",
-      });
-    } finally {
-      setVerifying(null);
-    }
-  };
-
-  const handleShareAction = async (action: "rotate" | "revoke") => {
-    if (!selectedSite || !writable || shareBusy) return;
-    if (selectedSite.shareToken && confirmShareAction !== action) {
-      setConfirmShareAction(action);
-      return;
-    }
-    setConfirmShareAction(null);
-    setShareBusy(true);
-    setFormError(null);
-    setFormNotice(null);
-    try {
-      const res = await fetch("/api/dashboard/sites/share", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ siteId: selectedSite.id, action }),
-      });
-      const data = (await res.json()) as { shareToken?: string | null; message?: string };
-      if (!res.ok) {
-        setFormError(data.message ?? "Could not update share link.");
-        return;
-      }
-      const nextToken = data.shareToken ?? null;
-      setSites((prev) =>
-        prev.map((item) =>
-          item.id === selectedSite.id ? { ...item, shareToken: nextToken } : item
-        )
-      );
-      setFormNotice(
-        action === "revoke"
-          ? `Revoked public share link for "${selectedSite.id}".`
-          : selectedSite.shareToken
-            ? `Rotated public share link for "${selectedSite.id}". Previous URL is no longer valid.`
-            : `Enabled public share link for "${selectedSite.id}".`
-      );
-      router.refresh();
-    } catch {
-      setFormError("Network error updating share link.");
-    } finally {
-      setShareBusy(false);
-    }
-  };
-
-  const normalizedCollectorBase = useMemo(() => {
-    const raw = collectorHost.trim();
-    if (!raw) return "https://analytics.example.com";
-    if (raw.startsWith("http://") || raw.startsWith("https://")) {
-      return raw.replace(/\/+$/, "");
-    }
-    const proto = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(raw) ? "http" : "https";
-    return `${proto}://${raw.replace(/\/+$/, "")}`;
-  }, [collectorHost]);
-
-  const snippets = useMemo(() => {
-    const siteId = selectedSite?.id ?? "my-blog";
-    return {
-      html: `<script\n  defer\n  src="${normalizedCollectorBase}/okur.js"\n  data-site="${siteId}"\n></script>`,
-      next: `import Script from "next/script";\n\n<Script\n  src="${normalizedCollectorBase}/okur.js"\n  data-site="${siteId}"\n  strategy="afterInteractive"\n/>`,
-      npm: `npm install okur\n\n// In your client entry:\nimport { initOkur } from "okur";\n\ninitOkur({\n  site: "${siteId}",\n  endpoint: "${normalizedCollectorBase}/api/e",\n});`,
-      article: `<article data-okur-article>\n  <!-- Each <h2> inside a <section> builds the margin dwell view -->\n  <section>\n    <h2 id="introduction">Introduction</h2>\n    <p>...</p>\n  </section>\n  <div data-okur-end aria-hidden="true"></div>\n</article>`,
-    };
-  }, [selectedSite, normalizedCollectorBase]);
-
-  const optOutDomains = useMemo(() => {
-    if (!selectedSite) return [];
-    return selectedSite.domains.filter((d) => !d.startsWith("*."));
-  }, [selectedSite]);
-
   return (
-    <div className="okur-sites-layout">
-      <section className="okur-block okur-sites-list-panel">
-        <div className="okur-block-head">
-          <h2 className="okur-block-title">
-            Configured sites <span className="okur-count">{sites.length}</span>
-          </h2>
-          {writable && (
-            <button type="button" className="okur-btn okur-btn-primary" onClick={startNewSite}>
-              <Plus size={14} aria-hidden="true" />
-              New site
-            </button>
-          )}
-        </div>
-
-        {!writable && (
-          <div className="okur-callout">
-            <strong>Read-only mode:</strong> <code className="okur-mono">DATABASE_URL</code> is not
-            set in this environment. You can inspect snippets, verify live hits, and opt out your
-            browser here; use <code className="okur-mono">pnpm site:add</code> or{" "}
-            <code className="okur-mono">pnpm site:sync</code> to create or edit sites.
+    <form id="siteForm" ref={form} noValidate onSubmit={(e) => void submit(e)}>
+      <fieldset disabled={!writable}>
+        <Field id="fName" name="Name" help="Shown in this panel and on the shared page.">
+          <input
+            id="fName"
+            aria-describedby="fNameHelp"
+            value={name}
+            placeholder="My blog"
+            onChange={(e) => {
+              setName(e.target.value);
+              if (!site && !ownId) setId(slug(e.target.value));
+            }}
+          />
+        </Field>
+        <Field
+          id="fId"
+          name="ID"
+          help={
+            site
+              ? "Fixed, because the script on your site uses it."
+              : "Goes into the script. It cannot be changed later."
+          }
+        >
+          <input
+            id="fId"
+            className="mono"
+            aria-describedby="fIdHelp"
+            value={id}
+            readOnly={Boolean(site)}
+            placeholder="my-blog"
+            spellCheck={false}
+            onChange={(e) => {
+              setOwnId(true);
+              setId(e.target.value.trim().toLowerCase());
+            }}
+          />
+        </Field>
+        <Field
+          id="fDom"
+          name="Domains"
+          help={
+            <>
+              One per line. Visits from anywhere else are refused. Use <code>*.example.com</code> for every
+              subdomain.
+            </>
+          }
+        >
+          <textarea
+            id="fDom"
+            className="mono"
+            aria-describedby="fDomHelp"
+            rows={Math.max(2, domains.split("\n").length + 1)}
+            spellCheck={false}
+            placeholder="example.com"
+            value={domains}
+            onChange={(e) => setDomains(e.target.value)}
+          />
+        </Field>
+        <Field id="fWpm" name="Reading speed" help="How fast your readers read. Lower it for technical writing.">
+          <div className="pace">
+            <input
+              type="range"
+              min={MIN_READING_WPM}
+              max={MAX_READING_WPM}
+              step={5}
+              value={speedOk ? speed : 230}
+              aria-label="Reading speed"
+              style={
+                {
+                  "--at": `${(((speedOk ? speed : 230) - MIN_READING_WPM) / (MAX_READING_WPM - MIN_READING_WPM)) * 100}%`,
+                } as React.CSSProperties
+              }
+              onChange={(e) => setWpm(e.target.value)}
+            />
+            <input
+              id="fWpm"
+              type="number"
+              min={MIN_READING_WPM}
+              max={MAX_READING_WPM}
+              step={5}
+              value={wpm}
+              aria-describedby="fWpmHelp wpmSay"
+              onChange={(e) => setWpm(e.target.value)}
+            />
+            <span>words a minute</span>
           </div>
-        )}
-
-        {allowLocalhostEnv && (
-          <div className="okur-callout okur-callout-subtle">
-            <code className="okur-mono">ALLOW_LOCALHOST_ORIGIN=1</code> is active: requests from{" "}
-            <code className="okur-mono">localhost</code> and{" "}
-            <code className="okur-mono">127.0.0.1</code> are accepted for all sites in development.
-          </div>
-        )}
-
-        {sites.length === 0 ? (
-          <p className="okur-muted" style={{ margin: "18px 0 6px" }}>
-            No sites yet. Create your first site on the right, or sync an{" "}
-            <code className="okur-mono">okur.yml</code> file with{" "}
-            <code className="okur-mono">pnpm site:sync</code>.
+          <p className="help" id="wpmSay" aria-live="polite">
+            {speedOk
+              ? `At this speed, an article of 1,500 words counts as read after ${formatDuration(minReadMsForWords(1500, speed))}, once the end is reached.`
+              : `Choose a speed between ${MIN_READING_WPM} and ${MAX_READING_WPM}.`}
           </p>
-        ) : (
-          <div className="okur-site-cards">
-            {sites.map((site) => {
-              const isSelected = !isCreating && selectedSite?.id === site.id;
-              return (
-                <article
-                  key={site.id}
-                  className="okur-site-card"
-                  data-selected={isSelected ? "true" : undefined}
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement).closest("button, a")) return;
-                    openSetupFor(site);
+        </Field>
+        <Field name="Sections" help="Parts of the site you want to look at on their own.">
+          <ul className="secs">
+            {sections.map((s) => (
+              <li key={s.key}>
+                <input
+                  aria-label="Section name"
+                  placeholder="Blog"
+                  value={s.label}
+                  data-label={s.key}
+                  onChange={(e) => change(s.key, { label: e.target.value })}
+                />
+                <input
+                  className="mono"
+                  aria-label="Path it starts with"
+                  placeholder="/blog"
+                  spellCheck={false}
+                  value={s.prefix}
+                  data-prefix={s.key}
+                  onChange={(e) => change(s.key, { prefix: e.target.value })}
+                />
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={s.isArticle}
+                    onChange={(e) => change(s.key, { isArticle: e.target.checked })}
+                  />
+                  <span>Has articles</span>
+                </label>
+                <button
+                  type="button"
+                  aria-label={`Remove the section ${s.label}`}
+                  onClick={() => {
+                    setSections((all) => all.filter((x) => x.key !== s.key));
+                    focus(".more-sec");
                   }}
                 >
-                  <div className="okur-site-card-top">
-                    <div>
-                      <h3 className="okur-site-card-title">{site.name}</h3>
-                      <div className="okur-site-card-id">
-                        <span className="okur-mono">{site.id}</span>
-                        <span>·</span>
-                        <span>{site.config.readingWpm} wpm</span>
-                        {site.config.sections.length > 0 && (
-                          <>
-                            <span>·</span>
-                            <span>{site.config.sections.length} sections</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <div className="okur-site-card-actions">
-                      <button
-                        type="button"
-                        className="okur-btn okur-btn-compact"
-                        onClick={() => openSetupFor(site)}
-                      >
-                        <Globe size={12} aria-hidden="true" />
-                        Setup
-                      </button>
-                      <button
-                        type="button"
-                        className="okur-btn okur-btn-compact"
-                        onClick={() => openEditFor(site)}
-                      >
-                        <Settings2 size={12} aria-hidden="true" />
-                        Edit
-                      </button>
-                    </div>
-                  </div>
-                  <div className="okur-domain-chips">
-                    {site.domains.map((domain) => (
-                      <span key={domain} className="okur-domain-chip">
-                        {domain}
-                      </span>
-                    ))}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <section className="okur-block okur-sites-detail-panel">
-        {selectedSite && !isCreating && (
-          <div className="okur-sites-tab-bar">
-            <div
-              className="okur-segmented"
-              role="tablist"
-              aria-label="Site panel mode"
-              onKeyDown={(e) => {
-                if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                  e.preventDefault();
-                  if (rightTab === "setup") {
-                    loadSiteIntoForm(selectedSite);
-                    setRightTab("edit");
-                  } else {
-                    setRightTab("setup");
-                  }
-                }
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          {sections.length < MAX_SITE_SECTIONS && (
+            <button
+              type="button"
+              className="more-sec"
+              onClick={() => {
+                const added = draft();
+                setSections((all) => [...all, added]);
+                window.requestAnimationFrame(() => focus(`[data-label="${added.key}"]`));
               }}
             >
-              <button
-                id="okur-tab-setup"
-                type="button"
-                role="tab"
-                aria-selected={rightTab === "setup"}
-                aria-controls="okur-panel-setup"
-                tabIndex={rightTab === "setup" ? 0 : -1}
-                onClick={() => setRightTab("setup")}
-              >
-                Install &amp; Verify
-              </button>
-              <button
-                id="okur-tab-edit"
-                type="button"
-                role="tab"
-                aria-selected={rightTab === "edit"}
-                aria-controls="okur-panel-edit"
-                tabIndex={rightTab === "edit" ? 0 : -1}
-                onClick={() => {
-                  loadSiteIntoForm(selectedSite);
-                  setRightTab("edit");
-                }}
-              >
-                Site Settings
-              </button>
-            </div>
-            <span className="okur-mono okur-muted" style={{ fontSize: "0.78rem" }}>
-              {selectedSite.id}
-            </span>
-          </div>
-        )}
-
-        {formError && (
-          <div className="okur-banner okur-banner-err" role="alert">
-            {formError}
-          </div>
-        )}
-
-        {formNotice && (
-          <div className="okur-banner okur-banner-ok" role="status">
-            <Check size={14} aria-hidden="true" />
-            <span>{formNotice}</span>
-          </div>
-        )}
-
-        {rightTab === "setup" && selectedSite && !isCreating ? (
-          <div
-            id="okur-panel-setup"
-            role="tabpanel"
-            aria-labelledby="okur-tab-setup"
-            className="okur-setup-stack"
-          >
-            <div className="okur-setup-section">
-              <div className="okur-setup-head">
-                <h2 className="okur-block-title">1. Install tracker snippet</h2>
-                <label className="okur-inline-field">
-                  <span>Collector host</span>
-                  <input
-                    type="text"
-                    className="okur-input okur-input-sm okur-mono"
-                    value={collectorHost}
-                    onChange={(e) => setCollectorHost(e.target.value)}
-                    placeholder="analytics.example.com"
-                  />
-                </label>
-              </div>
-
-              <div className="okur-snippet-bar">
-                <div
-                  className="okur-snippet-tabs"
-                  role="tablist"
-                  aria-label="Snippet format"
-                  onKeyDown={(e) => {
-                    const order: SnippetTab[] = ["html", "next", "npm", "article"];
-                    const cur = order.indexOf(snippetTab);
-                    if (e.key === "ArrowRight") {
-                      e.preventDefault();
-                      setSnippetTab(order[(cur + 1) % order.length]!);
-                    } else if (e.key === "ArrowLeft") {
-                      e.preventDefault();
-                      setSnippetTab(order[(cur - 1 + order.length) % order.length]!);
-                    }
-                  }}
-                >
-                  {(
-                    [
-                      ["html", "HTML / Astro"],
-                      ["next", "Next.js"],
-                      ["npm", "npm (okur)"],
-                      ["article", "Article markup"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      id={`okur-snippet-tab-${key}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={snippetTab === key}
-                      aria-controls="okur-snippet-panel"
-                      tabIndex={snippetTab === key ? 0 : -1}
-                      className="okur-snippet-tab"
-                      onClick={() => setSnippetTab(key)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="okur-btn okur-btn-compact"
-                  onClick={() => copyText(`snippet-${snippetTab}`, snippets[snippetTab])}
-                >
-                  {copiedKey === `snippet-${snippetTab}` ? (
-                    <>
-                      <Check size={12} aria-hidden="true" /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={12} aria-hidden="true" /> Copy
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <pre
-                id="okur-snippet-panel"
-                role="tabpanel"
-                aria-labelledby={`okur-snippet-tab-${snippetTab}`}
-                className="okur-code okur-snippet-pre"
-              >
-                {snippets[snippetTab]}
-              </pre>
-            </div>
-
-            <div className="okur-setup-section">
-              <div className="okur-setup-head">
-                <h2 className="okur-block-title">2. Verify ingestion</h2>
-                <div className="okur-verify-actions">
-                  <button
-                    type="button"
-                    className="okur-btn okur-btn-primary"
-                    disabled={verifying !== null || !writable}
-                    onClick={() => runVerify("send_test")}
-                    title={
-                      writable
-                        ? "Send a synthetic pageview through /api/e, verify DB write+read, and clean it up"
-                        : "Requires DATABASE_URL to send a synthetic test hit"
-                    }
-                  >
-                    <Send size={13} aria-hidden="true" />
-                    {verifying === "send_test" ? "Sending…" : "Send test hit"}
-                  </button>
-                  <button
-                    type="button"
-                    className="okur-btn"
-                    disabled={verifying !== null}
-                    onClick={() => runVerify("check")}
-                  >
-                    <RefreshCw size={13} aria-hidden="true" />
-                    {verifying === "check" ? "Checking…" : "Check live traffic"}
-                  </button>
-                </div>
-              </div>
-              <p className="okur-field-help">
-                <strong>Send test hit</strong> runs a real request through{" "}
-                <code className="okur-mono">POST /api/e</code> using this site&apos;s allowed origin
-                and cleans up the probe row immediately. <strong>Check live traffic</strong>{" "}
-                confirms visits arriving from your live website.
-              </p>
-
-              {verifyResult && (
-                <div
-                  className={`okur-banner ${verifyResult.ok ? "okur-banner-ok" : "okur-banner-err"}`}
-                  role="status"
-                >
-                  <Activity size={15} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <div className="okur-verify-body">
-                    {verifyResult.message && <div>{verifyResult.message}</div>}
-                    {verifyResult.liveStatus && (
-                      <div className="okur-verify-meta okur-mono">
-                        <span>24h views: {verifyResult.liveStatus.totalViews24h}</span>
-                        <span>·</span>
-                        <span>Last 15m: {verifyResult.liveStatus.recentViews15m}</span>
-                        {verifyResult.liveStatus.latestHit ? (
-                          <>
-                            <span>·</span>
-                            <span>
-                              Latest: {verifyResult.liveStatus.latestHit.path} (
-                              {formatRelativeTime(verifyResult.liveStatus.latestHit.ts)})
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span>·</span>
-                            <span>No live hits recorded yet</span>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="okur-setup-section">
-              <h2 className="okur-block-title">3. Exclude this browser</h2>
-              <p className="okur-field-help">
-                Open your site once with <code className="okur-mono">?notrack=1</code> on each
-                browser or device you use so your own visits are skipped.
-              </p>
-              {optOutDomains.length === 0 ? (
-                <p className="okur-muted" style={{ fontSize: "0.86rem", margin: 0 }}>
-                  Append <code className="okur-mono">/?notrack=1</code> to any matching subdomain URL
-                  (for example <code className="okur-mono">https://blog.example.com/?notrack=1</code>
-                  ).
-                </p>
-              ) : (
-                <div className="okur-optout-list">
-                  {optOutDomains.map((domain) => {
-                    const disableUrl = buildDomainUrl(domain, "?notrack=1");
-                    const enableUrl = buildDomainUrl(domain, "?notrack=0");
-                    return (
-                      <div key={domain} className="okur-optout-row">
-                        <span className="okur-mono okur-optout-url">{disableUrl}</span>
-                        <div className="okur-optout-actions">
-                          <a
-                            href={disableUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="okur-btn okur-btn-compact"
-                          >
-                            <EyeOff size={12} aria-hidden="true" />
-                            Exclude browser
-                            <ExternalLink size={11} aria-hidden="true" />
-                          </a>
-                          <button
-                            type="button"
-                            className="okur-btn okur-btn-compact"
-                            aria-label={
-                              copiedKey === `optout-${domain}`
-                                ? `Copied exclude URL for ${domain}`
-                                : `Copy exclude URL for ${domain}`
-                            }
-                            onClick={() => copyText(`optout-${domain}`, disableUrl)}
-                          >
-                            {copiedKey === `optout-${domain}` ? (
-                              <Check size={12} aria-hidden="true" />
-                            ) : (
-                              <Copy size={12} aria-hidden="true" />
-                            )}
-                          </button>
-                          <a
-                            href={enableUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="okur-link-subtle okur-mono"
-                            title="Re-enable tracking on this browser"
-                          >
-                            re-enable
-                          </a>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="okur-setup-section">
-              <div className="okur-setup-head">
-                <h2 className="okur-block-title">4. Public shared link (optional)</h2>
-                {writable && !selectedSite.shareToken && (
-                  <button
-                    type="button"
-                    className="okur-btn okur-btn-compact"
-                    disabled={shareBusy}
-                    onClick={() => handleShareAction("rotate")}
-                  >
-                    <Link2 size={12} aria-hidden="true" />
-                    {shareBusy ? "Creating…" : "Enable public link"}
-                  </button>
-                )}
-              </div>
-              <p className="okur-field-help">
-                Share a strictly read-only summary (traffic, read rate, top pages, sources
-                and countries, but never individual visitor timelines) via an unguessable URL.
-              </p>
-              {selectedSite.shareToken ? (
-                <div className="okur-optout-row">
-                  <span className="okur-mono okur-optout-url">
-                    {`${normalizedCollectorBase}/share/${selectedSite.shareToken}`}
-                  </span>
-                  <div className="okur-optout-actions">
-                    <a
-                      href={`/share/${encodeURIComponent(selectedSite.shareToken)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="okur-btn okur-btn-compact"
-                    >
-                      Open
-                      <ExternalLink size={11} aria-hidden="true" />
-                    </a>
-                    <button
-                      type="button"
-                      className="okur-btn okur-btn-compact"
-                      aria-label={
-                        copiedKey === "share-url"
-                          ? "Copied public share URL"
-                          : "Copy public share URL"
-                      }
-                      onClick={() =>
-                        copyText(
-                          "share-url",
-                          `${normalizedCollectorBase}/share/${selectedSite.shareToken}`
-                        )
-                      }
-                    >
-                      {copiedKey === "share-url" ? (
-                        <Check size={12} aria-hidden="true" />
-                      ) : (
-                        <Copy size={12} aria-hidden="true" />
-                      )}
-                    </button>
-                    {writable && (
-                      <>
-                        <button
-                          type="button"
-                          className={`okur-btn okur-btn-compact ${confirmShareAction === "rotate" ? "okur-btn-danger" : ""}`}
-                          disabled={shareBusy}
-                          onClick={() => handleShareAction("rotate")}
-                        >
-                          {confirmShareAction === "rotate" ? "Confirm rotate?" : "Rotate"}
-                        </button>
-                        <button
-                          type="button"
-                          className="okur-btn okur-btn-compact okur-btn-danger"
-                          disabled={shareBusy}
-                          onClick={() => handleShareAction("revoke")}
-                        >
-                          {confirmShareAction === "revoke" ? "Confirm revoke?" : "Revoke"}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <p className="okur-muted" style={{ fontSize: "0.84rem", margin: 0 }}>
-                  Public sharing is currently disabled for this site.
-                </p>
-              )}
-            </div>
-          </div>
-        ) : (
-          <form
-            id="okur-panel-edit"
-            role={selectedSite && !isCreating ? "tabpanel" : undefined}
-            aria-labelledby={selectedSite && !isCreating ? "okur-tab-edit" : undefined}
-            className="okur-site-form"
-            onSubmit={handleSave}
-          >
-            <div className="okur-block-head" style={{ marginBottom: 14 }}>
-              <h2 className="okur-block-title">
-                {isCreating ? "Add a new site" : `Edit site: ${formId}`}
-              </h2>
-              {isCreating && selectedSite && (
-                <button
-                  type="button"
-                  className="okur-btn okur-btn-compact"
-                  onClick={() => {
-                    setIsCreating(false);
-                    setRightTab("setup");
-                  }}
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-
-            <div className="okur-form-grid">
-              <label className="okur-field">
-                <span className="okur-field-label">Site ID</span>
-                <input
-                  type="text"
-                  className="okur-input okur-mono"
-                  value={formId}
-                  onChange={(e) => setFormId(e.target.value)}
-                  disabled={!isCreating || !writable}
-                  placeholder="my-blog"
-                  required
-                />
-                <span className="okur-field-help">
-                  Lowercase slug used in <code className="okur-mono">data-site=&quot;…&quot;</code>.
-                </span>
-              </label>
-
-              <label className="okur-field">
-                <span className="okur-field-label">Display name</span>
-                <input
-                  type="text"
-                  className="okur-input"
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  disabled={!writable}
-                  placeholder="My Technical Blog"
-                  required
-                />
-                <span className="okur-field-help">Shown in the sidebar and site switcher.</span>
-              </label>
-            </div>
-
-            <label className="okur-field">
-              <span className="okur-field-label">Allowed domains</span>
-              <textarea
-                className="okur-input okur-textarea okur-mono"
-                rows={3}
-                value={formDomains}
-                onChange={(e) => setFormDomains(e.target.value)}
-                disabled={!writable}
-                placeholder={"example.com\nwww.example.com\n*.preview.example.com"}
-                required
-              />
-              <span className="okur-field-help">
-                One per line or comma-separated. Supports exact hosts (
-                <code className="okur-mono">example.com</code>), wildcard subdomains (
-                <code className="okur-mono">*.example.com</code>), and{" "}
-                <code className="okur-mono">localhost</code> for local testing.
-              </span>
-            </label>
-
-            <label className="okur-field" style={{ maxWidth: 260 }}>
-              <span className="okur-field-label">Reading speed (WPM)</span>
-              <input
-                type="number"
-                className="okur-input okur-mono"
-                min={80}
-                max={600}
-                step={5}
-                value={formWpm}
-                onChange={(e) => setFormWpm(e.target.value)}
-                disabled={!writable}
-              />
-              <span className="okur-field-help">
-                Default 230 wpm. Used to classify Read vs. Skim at query time.
-              </span>
-            </label>
-
-            <div className="okur-field">
-              <div className="okur-field-head">
-                <span className="okur-field-label">Sections (optional)</span>
-                {writable && formSections.length < 12 && (
-                  <button
-                    type="button"
-                    className="okur-btn okur-btn-compact"
-                    onClick={() =>
-                      setFormSections((prev) => [
-                        ...prev,
-                        { _key: nextDraftKey(), id: "", label: "", prefix: "/", isArticle: false },
-                      ])
-                    }
-                  >
-                    <Plus size={12} aria-hidden="true" />
-                    Add section
-                  </button>
-                )}
-              </div>
-              <span className="okur-field-help">
-                Path prefixes shown as quick filters in Overview and Visitors. Leave empty to hide
-                the section bar.
-              </span>
-
-              {formSections.length > 0 && (
-                <div className="okur-sections-editor">
-                  {formSections.map((sec, idx) => (
-                    <div key={sec._key} className="okur-section-row">
-                      <input
-                        type="text"
-                        className="okur-input okur-input-sm okur-mono"
-                        placeholder="id (blog)"
-                        aria-label="Section ID"
-                        value={sec.id}
-                        disabled={!writable}
-                        onChange={(e) =>
-                          setFormSections((prev) =>
-                            prev.map((row, i) => (i === idx ? { ...row, id: e.target.value } : row))
-                          )
-                        }
-                      />
-                      <input
-                        type="text"
-                        className="okur-input okur-input-sm"
-                        placeholder="Label (Blog)"
-                        aria-label="Section label"
-                        value={sec.label}
-                        disabled={!writable}
-                        onChange={(e) =>
-                          setFormSections((prev) =>
-                            prev.map((row, i) =>
-                              i === idx ? { ...row, label: e.target.value } : row
-                            )
-                          )
-                        }
-                      />
-                      <input
-                        type="text"
-                        className="okur-input okur-input-sm okur-mono"
-                        placeholder="/blog"
-                        aria-label="Path prefix"
-                        value={sec.prefix}
-                        disabled={!writable}
-                        onChange={(e) =>
-                          setFormSections((prev) =>
-                            prev.map((row, i) =>
-                              i === idx ? { ...row, prefix: e.target.value } : row
-                            )
-                          )
-                        }
-                      />
-                      <label className="okur-check-inline" title="Include paths under this prefix in Articles">
-                        <input
-                          type="checkbox"
-                          checked={sec.isArticle}
-                          disabled={!writable}
-                          onChange={(e) =>
-                            setFormSections((prev) =>
-                              prev.map((row, i) =>
-                                i === idx ? { ...row, isArticle: e.target.checked } : row
-                              )
-                            )
-                          }
-                        />
-                        <span>Articles</span>
-                      </label>
-                      {writable && (
-                        <button
-                          type="button"
-                          className="okur-icon-btn"
-                          aria-label="Remove section"
-                          onClick={() =>
-                            setFormSections((prev) => prev.filter((_, i) => i !== idx))
-                          }
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="okur-form-actions">
-              <button
-                type="submit"
-                className="okur-btn okur-btn-primary"
-                disabled={!writable || saving}
-              >
-                {saving ? "Saving…" : isCreating ? "Create site & get snippet" : "Save site settings"}
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
-    </div>
+              Add a section
+            </button>
+          )}
+        </Field>
+        <div className="send">
+          <button className="btn" disabled={saving}>
+            {saving ? "Saving" : site ? "Save" : "Add the site"}
+          </button>
+          {onCancel && (
+            <button type="button" className="btn hollow" onClick={onCancel}>
+              Cancel
+            </button>
+          )}
+          <p className="err" role="alert">
+            {error}
+          </p>
+        </div>
+      </fieldset>
+    </form>
   );
 }

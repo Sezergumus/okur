@@ -23,8 +23,6 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource-variable/source-sans-3": "^5.3.2",
-    "@radix-ui/react-select": "^2.4.1",
-    "@radix-ui/react-tabs": "^1.2.1",
     "country-flag-icons": "^1.6.20",
     "isbot": "^5.1.25",
     "lucide-react": "^1.80.0",

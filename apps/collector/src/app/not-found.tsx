@@ -1,34 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Link from "next/link";
-import { EmptyMascot } from "@/components/dashboard/EmptyMascot";
+import { Notice } from "@/components/dashboard/Notice";
 import { isDashboardEnabled } from "@/lib/dashboard-guard";
 
 export default function NotFoundPage() {
-  const dashboardOpen = isDashboardEnabled();
-
-  if (!dashboardOpen) {
+  // With the dashboard off, this server should not say what it is
+  if (!isDashboardEnabled()) {
     return (
-      <main className="okur-notfound-minimal">
-        <p className="okur-mono">404 · Not found</p>
+      <main className="bare">
+        <p>404, not found</p>
       </main>
     );
   }
 
   return (
-    <main className="okur-notfound">
-      <EmptyMascot
-        size="lg"
-        title="Nothing down this tunnel"
-      >
-        <p>
-          The page or reading record you requested does not exist in this collector.
-        </p>
-        <p style={{ marginTop: 14 }}>
-          <Link href="/dashboard" className="okur-btn">
-            Back to Overview
-          </Link>
-        </p>
-      </EmptyMascot>
-    </main>
+    <Notice
+      page="not-found"
+      title="Nothing down here."
+      actions={
+        <Link href="/dashboard" className="btn">
+          Back to the overview
+        </Link>
+      }
+    >
+      <p>This page does not exist, or its records have been deleted.</p>
+    </Notice>
   );
 }

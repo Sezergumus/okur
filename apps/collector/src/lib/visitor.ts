@@ -38,22 +38,15 @@ export function visitorCode(hash: string): string {
 }
 
 /**
- * Deterministically generates an isolated SVG data URI for a visitor hash.
- * Rendered offline on the server so no third-party avatar requests are made,
- * and encoded as a data URI so internal SVG mask IDs never collide across rows.
+ * Deterministically draws the portrait of a visitor hash. Rendered offline on
+ * the server, so no third-party avatar requests are made.
  */
-export function visitorAvatarDataUri(hash: string): string {
-  const raw = createAvatar(notionists, {
-    seed: hash,
-    scale: 110,
-  }).toString();
-
-  const themed = raw
+export function visitorAvatarSvg(hash: string): string {
+  return createAvatar(notionists, { seed: hash, scale: 110 })
+    .toString()
     .replace(/<metadata[\s\S]*?<\/metadata>/, "")
     .replace(/#fff(?:fff)?\b/gi, AVATAR_PAPER)
     .replace(/#000(?:000)?\b/gi, AVATAR_INK);
-
-  return `data:image/svg+xml;base64,${Buffer.from(themed, "utf8").toString("base64")}`;
 }
 
 /** Visitor hashes are lowercase hex digests; reject anything else in URLs. */

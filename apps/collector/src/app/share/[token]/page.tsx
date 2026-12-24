@@ -1,41 +1,36 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DailyTrafficChart } from "@/components/dashboard/DailyTrafficChart";
+import { BarList } from "@/components/dashboard/BarList";
+import { Facts } from "@/components/dashboard/bits";
+import { GroundChart } from "@/components/dashboard/GroundChart";
 import { CountryFlag, SourceIcon } from "@/components/dashboard/icons";
-import { MascotStamp } from "@/components/dashboard/MascotStamp";
-import { RankedList, type RankedRow } from "@/components/dashboard/RankedList";
-import { TabbedPanel } from "@/components/dashboard/TabbedPanel";
-import { ThemeToggle } from "@/components/dashboard/ThemeToggle";
-import { clampDays, getOverviewData, type DayWindow } from "@/db/dashboard";
+import { PageBar } from "@/components/dashboard/PageBar";
+import { Sky } from "@/components/dashboard/Sky";
+import { ThemeButton } from "@/components/dashboard/ThemeButton";
+import { clampDays, getOverviewData } from "@/db/dashboard";
 import { findSiteByShareToken } from "@/db/sites";
-import { countryName, firstParam } from "@/lib/format";
+import { countryName, firstParam, formatChange, formatNumber, formatWindow } from "@/lib/format";
+import { overviewFinding, overviewHeadline, pageRow } from "@/lib/overview-copy";
 import { formatDuration } from "@/lib/reading";
+import { sourceLabel } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Shared Reading Ledger · Okur Analytics",
+  title: "Shared numbers | Okur Analytics",
   robots: { index: false, follow: false },
 };
-
-const WINDOW_OPTIONS: Array<{ value: DayWindow; label: string }> = [
-  { value: 1, label: "24h" },
-  { value: 7, label: "7d" },
-  { value: 30, label: "30d" },
-  { value: 90, label: "90d" },
-];
 
 interface SharePageProps {
   params: Promise<{ token: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+/** Totals only. No visitor, no hash and no link into the panel may reach this page. */
 export default async function PublicSharePage({ params, searchParams }: SharePageProps) {
   const { token } = await params;
-  const sp = await searchParams;
-  const days = clampDays(firstParam(sp.days));
+  const days = clampDays(firstParam((await searchParams).days));
 
   let site;
   try {
@@ -43,168 +38,124 @@ export default async function PublicSharePage({ params, searchParams }: SharePag
   } catch {
     notFound();
   }
-  if (!site) {
-    notFound();
-  }
-
+  if (!site) notFound();
   const data = await getOverviewData(site.id, days, "all", {});
-  if (!data) {
-    notFound();
-  }
+  if (!data) notFound();
 
-  const pageRows: RankedRow[] = data.topPages.map((p) => {
-    const outcomes = p.readCount + p.skimCount + p.leftEarlyCount;
-    const isArticle = p.words !== null && p.words > 0 && outcomes > 0;
-    const readBadge = isArticle ? (
-      <span className="okur-mark">{Math.round((p.readCount / outcomes) * 100)}% read</span>
-    ) : null;
-
-    return {
-      key: p.path,
-      label: p.title ? (
-        <span className="okur-serif-row-title">{p.title}</span>
-      ) : (
-        <span className="okur-mono">{p.path}</span>
-      ),
-      sub: p.title ? (
-        <span className="okur-ranked-meta-inline">
-          <span>{p.path}</span>
-          {readBadge}
-        </span>
-      ) : (
-        readBadge ?? undefined
-      ),
-      values: [
-        p.visitors.toLocaleString(),
-        p.views.toLocaleString(),
-        formatDuration(p.medianEngagedMs),
-      ],
-      bar: p.visitors,
-    };
-  });
-
-  const sourceRows: RankedRow[] = data.sources.map((s) => ({
-    key: s.name,
-    icon: <SourceIcon source={s.name} />,
-    label: s.name,
-    values: [s.visitors.toLocaleString(), s.views.toLocaleString()],
-    bar: s.visitors,
-  }));
-
-  const countryRows: RankedRow[] = data.countries.map((c) => ({
-    key: c.label,
-    icon: <CountryFlag code={c.label} />,
-    label: countryName(c.label),
-    values: [c.visitors.toLocaleString(), c.views.toLocaleString()],
-    bar: c.visitors,
-  }));
-
-  const skimRatePct =
-    data.totals.articleViews > 0
-      ? Math.round((data.totals.articleSkims / data.totals.articleViews) * 100)
-      : null;
+  const { totals, previousTotals } = data;
+  const pages = data.topPages.map(pageRow);
+  const articles = pages.filter((p) => p.articleViews > 0);
+  const others = pages.filter((p) => p.articleViews === 0);
+  const empty = "No visits in this window.";
 
   return (
-    <main className="okur-share-shell">
-      <header className="okur-share-header">
-        <div className="okur-share-brand">
-          <MascotStamp size={30} />
-          <div>
-            <div className="okur-eyebrow">
-              Shared reading ledger · {site.domains[0] ?? site.id}
-            </div>
-            <h1 className="okur-page-heading" style={{ marginTop: 2 }}>
-              {site.name}
-            </h1>
-          </div>
-        </div>
-
-        <div className="okur-share-controls">
-          <nav className="okur-segmented" aria-label="Time window">
-            {WINDOW_OPTIONS.map((opt) => (
-              <Link
-                key={opt.value}
-                href={`/share/${encodeURIComponent(token)}?days=${opt.value}`}
-                aria-current={days === opt.value ? "page" : undefined}
-                data-active={days === opt.value ? "true" : undefined}
-                className="okur-seg-link"
-              >
-                {opt.label}
-              </Link>
-            ))}
-          </nav>
-          <ThemeToggle />
+    <>
+      <header className="top">
+        <span className="wordmark">Okur</span>
+        <p className="shared">Shared numbers for {site.domains[0] ?? site.name}</p>
+        <div className="tools">
+          <ThemeButton />
         </div>
       </header>
-
-      <section className="okur-kpi-strip okur-kpi-strip-5" aria-label="Key metrics">
-        <div className="okur-kpi">
-          <div className="okur-kpi-label">Visitors</div>
-          <div className="okur-kpi-value">{data.totals.visitors.toLocaleString()}</div>
-          <div className="okur-kpi-sub">Counted once per day, no cookies</div>
-        </div>
-        <div className="okur-kpi">
-          <div className="okur-kpi-label">Views</div>
-          <div className="okur-kpi-value">{data.totals.views.toLocaleString()}</div>
-          <div className="okur-kpi-sub">{days === 1 ? "Last 24 hours" : `Last ${days} days`}</div>
-        </div>
-        <div className="okur-kpi">
-          <div className="okur-kpi-label">Sessions</div>
-          <div className="okur-kpi-value">{data.totals.sessions.toLocaleString()}</div>
-          <div className="okur-kpi-sub">30 min idle window</div>
-        </div>
-        <div className="okur-kpi">
-          <div className="okur-kpi-label">Read rate</div>
-          <div className="okur-kpi-value">
-            {data.totals.readRatePct !== null ? `${data.totals.readRatePct}%` : "-"}
+      <main id="main">
+        <Sky page="share" />
+        <PageBar when={formatWindow(days)} days={days} />
+        <section className="lede">
+          <div>
+            <h1>{overviewHeadline(totals, previousTotals, days)}</h1>
+            <p>{overviewFinding(data)}</p>
           </div>
-          <div className="okur-kpi-sub">
-            {data.totals.articleViews > 0
-              ? `${data.totals.articleReads}/${data.totals.articleViews} articles · ${skimRatePct}% skimmed`
-              : "No tracked articles"}
+          <Facts
+            items={[
+              {
+                label: "Visitors",
+                value: formatNumber(totals.visitors),
+                note: formatChange(totals.visitors, previousTotals.visitors),
+                title: "Counted once per UTC day, without cookies",
+              },
+              {
+                label: "Views",
+                value: formatNumber(totals.views),
+                note: formatChange(totals.views, previousTotals.views),
+              },
+              {
+                label: "Visits",
+                value: formatNumber(totals.sessions),
+                note:
+                  totals.sessions > 0 ? `${(totals.views / totals.sessions).toFixed(1)} pages each` : "",
+              },
+              {
+                label: "Median time",
+                value: formatDuration(totals.medianEngagedMs),
+                note: `${totals.medianScroll}% scrolled`,
+              },
+            ]}
+          />
+        </section>
+
+        <GroundChart
+          title="Reading over time"
+          points={data.daily}
+          hourly={days === 1}
+          visitors={totals.visitors}
+          views={totals.views}
+          launches={data.launches}
+        />
+
+        <div className="two">
+          <section>
+            <div className="head">
+              <h2>{articles.length > 0 || pages.length === 0 ? "What was read" : "What was opened"}</h2>
+            </div>
+            <BarList
+              rows={articles.length > 0 ? articles : pages}
+              look="outcome"
+              sortable
+              empty="No article views in this window."
+            />
+            {articles.length > 0 && others.length > 0 && (
+              <p className="rest">
+                Other pages:{" "}
+                {others.slice(0, 5).map((p, i) => (
+                  <span key={p.key}>
+                    {i > 0 && ", "}
+                    {p.name} <b>{formatNumber(p.views)}</b>
+                  </span>
+                ))}
+              </p>
+            )}
+          </section>
+          <section>
+            <div className="head">
+              <h2>Who sends readers</h2>
+            </div>
+            <BarList
+              rows={data.sources.map((s) => ({ ...s, key: s.name, name: sourceLabel(s.name), icon: <SourceIcon source={s.name} /> }))}
+              sortable
+              empty={empty}
+            />
+          </section>
+        </div>
+        <section className="share-countries">
+          <div className="head">
+            <h2>Countries</h2>
           </div>
-        </div>
-        <div className="okur-kpi">
-          <div className="okur-kpi-label">Median engaged</div>
-          <div className="okur-kpi-value">{formatDuration(data.totals.medianEngagedMs)}</div>
-          <div className="okur-kpi-sub">Median scroll {data.totals.medianScroll}%</div>
-        </div>
-      </section>
-
-      <DailyTrafficChart data={data.daily} />
-
-      <div className="okur-grid okur-grid-split">
-        <TabbedPanel
-          tabs={[
-            {
-              value: "top",
-              label: "Top pages & articles",
-              content: (
-                <RankedList columns={["Page", "Visitors", "Views", "Engaged"]} rows={pageRows} />
-              ),
-            },
-          ]}
-        />
-        <TabbedPanel
-          tabs={[
-            {
-              value: "sources",
-              label: "Sources",
-              content: <RankedList columns={["Source", "Visitors", "Views"]} rows={sourceRows} />,
-            },
-            {
-              value: "countries",
-              label: "Countries",
-              content: <RankedList columns={["Country", "Visitors", "Views"]} rows={countryRows} />,
-            },
-          ]}
-        />
-      </div>
-
-      <footer className="okur-share-footer">
-        Powered by <strong>Okur Analytics</strong> · Privacy-friendly reading analytics · Read-only
-        public view
+          <BarList
+            rows={data.countries.map((c) => ({
+              ...c,
+              key: c.label,
+              name: countryName(c.label),
+              icon: <CountryFlag code={c.label} />,
+            }))}
+            empty={empty}
+          />
+        </section>
+      </main>
+      <footer>
+        <p>
+          Counted by <b>Okur</b> without cookies. No single visitor is shown here.
+        </p>
       </footer>
-    </main>
+    </>
   );
 }

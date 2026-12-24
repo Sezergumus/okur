@@ -30,8 +30,8 @@ const nextConfig: NextConfig = {
     : {}),
   poweredByHeader: false,
   reactStrictMode: true,
-  // Keep the dev badge off the dashboard sidebar (bottom-left by default).
-  devIndicators: { position: "bottom-right" },
+  // Links fetch their page on hover. Without this, that copy could be shown for five minutes.
+  experimental: { staleTimes: { static: 30 } },
   async headers() {
     return [
       {

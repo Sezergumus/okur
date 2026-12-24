@@ -56,7 +56,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const windowLabel = days === 1 ? "24h" : `${days}d`;
 
   if (kind === "articles") {
-    const data = await getArticlesList(activeSite.id, days);
+    const data = await getArticlesList(activeSite.id, days, section);
     if (!data) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
     if (format === "csv") {
@@ -209,7 +209,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     });
   }
 
-  return new NextResponse(toExportJson(overview), {
+  // The overview file is about totals. People belong to the visitors export.
+  const { latestReaders: _readers, hereNow: _here, ...summary } = overview;
+  return new NextResponse(toExportJson(summary), {
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
