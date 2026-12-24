@@ -5,19 +5,7 @@ All notable changes to **Okur Analytics** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Changed
-- The dashboard is redrawn around one ground line: what was read lies below it, what was skimmed or left early stays on the surface, and yellow only ever means read to the end. This covers every page, the shared page and the sign-in page, by day and by night, on desktop, tablet and phone.
-- Sources, countries, devices, browsers and systems show how many of their article views were read, not only how many visits they sent.
-- Every window is made of whole UTC days (or hours), and is compared with the same stretch of the window before.
-- A page that is still open is no longer counted as left early.
-- The Articles page can be limited to one section and shows how each article changed. The Visitors page counts everyone in the window and loads its list 40 at a time.
-
-### Fixed
-- Saving a site in the dashboard no longer drops article prefixes set through `okur.yml` or the CLI.
-
-## [0.1.0] - 2026-12-22
+## [0.1.0] - 2026-12-24
 
 First public open-source release of **Okur Analytics** (*Koru guards, Okur reads*).
 
@@ -34,7 +22,8 @@ First public open-source release of **Okur Analytics** (*Koru guards, Okur reads
   - Engaged reading time (visible tab + 15 s activity window), scroll depth, end sentinel, 40% reading-line section dwell, custom events, `data-okur-ignore`, `data-respect-dnt="true"` (DNT & Global Privacy Control), `?notrack=1` opt-out, and `?okur_debug=1`.
 - **Collector & Editorial Reading Ledger (`apps/collector`, AGPL-3.0-only):**
   - `POST /api/e` ingestion with strict per-site origin allowlists (supporting `*.example.com` wildcards and opt-in `ALLOW_LOCALHOST_ORIGIN=1`), bot filtering, server-side engagement capping, and UTC daily salted SHA-256 visitor hashes.
-  - Paper & Ink + Night Reading editorial dashboard with Overview KPIs, `24h`/`7d`/`30d`/`90d` windows, dynamic per-site section filters and `readingWpm` thresholds, click-to-filter cross-filtering, Article Margin Tunnel view (`Total dwell` / `Per 100 words`), Visitor daily timelines, `Cmd+K` palette, and CSV/JSON export.
+  - Illustrated day and night dashboard drawn around one ground line: what was read lies below it, what was skimmed or left early stays on the surface, and yellow only ever means read to the end. It works on desktop, tablet and phone.
+  - `24h`/`7d`/`30d`/`90d` windows made of whole UTC hours or days and compared with the window before, per-site section filters and `readingWpm` thresholds, click-to-filter breakdowns that show how many visits read to the end, section dwell per article (`Time spent` / `Per 100 words`), daily visitor timelines, `Ctrl K` search, and CSV/JSON export.
   - Multi-site management UI (`/dashboard/sites`) with setup snippets, live **Send test hit / Check live traffic** verification, one-click `?notrack=1` links, plus `pnpm site:add` and upsert-only `pnpm site:sync` (`okur.yml`).
   - Dual dashboard security modes: local-only (`OKUR_DASHBOARD=1`) and password-protected remote mode (`OKUR_DASHBOARD_PASSWORD` + signed `HttpOnly` cookie at `/login`).
   - Optional per-site public read-only shared links (`/share/[token]`).
