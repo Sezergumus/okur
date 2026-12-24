@@ -1,0 +1,69 @@
+# Okur Analytics from the published image. No clone and no build needed.
+#
+#   curl -o compose.yml https://raw.githubusercontent.com/Sezergumus/okur/main/docker/compose.yml
+#   echo "OKUR_DASHBOARD_PASSWORD=choose-a-strong-password" > .env
+#   docker compose up -d
+#
+# Before going public, also set POSTGRES_PASSWORD, OKUR_READER_PASSWORD (URL-safe
+# characters only) and OKUR_COLLECTOR_HOST in .env. The two database passwords
+# are applied only when the volume is first created.
+
+name: okur
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: okur_writer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-okur_dev_password}
+      POSTGRES_DB: okur
+      OKUR_READER_PASSWORD: ${OKUR_READER_PASSWORD:-okur_reader_password}
+    volumes:
+      - okur_pgdata:/var/lib/postgresql/data
+    configs:
+      - source: readonly-role
+        target: /docker-entrypoint-initdb.d/01-readonly-role.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U okur_writer -d okur"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  collector:
+    image: ghcr.io/sezergumus/okur:${OKUR_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${OKUR_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://okur_writer:${POSTGRES_PASSWORD:-okur_dev_password}@postgres:5432/okur
+      DATABASE_READONLY_URL: postgres://okur_reader:${OKUR_READER_PASSWORD:-okur_reader_password}@postgres:5432/okur
+      OKUR_DASHBOARD_PASSWORD: ${OKUR_DASHBOARD_PASSWORD:?Set OKUR_DASHBOARD_PASSWORD in .env}
+      OKUR_SESSION_SECRET: ${OKUR_SESSION_SECRET:-}
+      OKUR_COLLECTOR_HOST: ${OKUR_COLLECTOR_HOST:-localhost:3000}
+      OKUR_RETENTION_DAYS: ${OKUR_RETENTION_DAYS:-365}
+      CRON_SECRET: ${CRON_SECRET:-}
+    # Optional: add or update sites from a file on every start.
+    # volumes:
+    #   - ./okur.yml:/app/okur.yml:ro
+
+configs:
+  # Same role as docker/init-readonly-role.sh: the dashboard reads through it.
+  readonly-role:
+    content: |
+      #!/bin/sh
+      set -eu
+      psql -v ON_ERROR_STOP=1 \
+        -v reader_password="$$OKUR_READER_PASSWORD" \
+        -v db_name="$$POSTGRES_DB" \
+        --username "$$POSTGRES_USER" --dbname "$$POSTGRES_DB" <<'SQL'
+      CREATE ROLE okur_reader LOGIN PASSWORD :'reader_password';
+      GRANT CONNECT ON DATABASE :"db_name" TO okur_reader;
+      GRANT USAGE ON SCHEMA public TO okur_reader;
+      SQL
+
+volumes:
+  okur_pgdata:
