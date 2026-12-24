@@ -5,6 +5,16 @@ All notable changes to **Okur Analytics** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-24
+
+### Added
+- `docker/compose.yml` starts Okur and PostgreSQL from the published image, without cloning or building.
+- An illustrated README, with the longer guides moved to `docs/self-hosting.md` and `docs/development.md`.
+
+### Changed
+- Menus, checkboxes, tooltips and scrollbars in the dashboard are drawn in its own style instead of the browser's.
+- Choosing another site shows its name at once, before its page has loaded.
+
 ## [0.1.0] - 2026-12-24
 
 First public open-source release of **Okur Analytics** (*Koru guards, Okur reads*).

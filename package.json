@@ -1,7 +1,7 @@
 {
   "name": "okur-analytics",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Privacy-friendly reading analytics for technical blogs.",
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@10.34.10",
