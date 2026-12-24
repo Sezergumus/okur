@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CommandPalette } from "@/components/dashboard/CommandPalette";
+import { Hint } from "@/components/dashboard/Hint";
 import { TopBar } from "@/components/dashboard/TopBar";
 import { listDashboardSites, type DashboardSite } from "@/db/dashboard";
 import { requireDashboardPageAccess } from "@/lib/dashboard-session";
@@ -34,6 +35,7 @@ export default async function DashboardLayout({
           Koru guards. <em>Okur</em> reads.
         </p>
       </footer>
+      <Hint />
       <CommandPalette sites={sites} mode={mode} />
     </>
   );

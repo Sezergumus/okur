@@ -7,6 +7,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from "react
 import type { DayWindow, PathSectionFilter, SiteSectionConfig } from "@/db/dashboard";
 import { WINDOW_LABELS } from "@/lib/format";
 import { getSiteSectionOptions } from "@/lib/site-config";
+import { Pick } from "./Pick";
 
 const WINDOWS: DayWindow[] = [1, 7, 30, 90];
 
@@ -58,22 +59,16 @@ export function PageBar({ when, back, days, section = "all", sections = [], expo
         </Link>
       )}
       {exportKind && areas.length > 0 && (
-        <label className="site area">
-          <span className="sr">Part of the site</span>
-          <select
-            value={shownSection}
-            onChange={(e) => {
-              const value = e.target.value;
-              go({ section: value === "all" ? null : value }, () => setShownSection(value));
-            }}
-          >
-            {areas.map((area) => (
-              <option key={area.value} value={area.value}>
-                {area.value === "all" ? "All pages" : area.value === "other" ? "Other pages" : area.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Pick
+          className="area"
+          label="Part of the site"
+          value={shownSection}
+          options={areas.map((area) => ({
+            value: area.value,
+            label: area.value === "all" ? "All pages" : area.value === "other" ? "Other pages" : area.label,
+          }))}
+          onPick={(value) => go({ section: value === "all" ? null : value }, () => setShownSection(value))}
+        />
       )}
       {shownDays !== undefined && (
         <div className="seg days" role="group" aria-label="Time window">

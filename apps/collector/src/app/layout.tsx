@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ScrollLine } from "@/components/dashboard/ScrollLine";
 import type { Metadata } from "next";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/newsreader/opsz.css";
@@ -38,6 +39,7 @@ export default function RootLayout({
         {/* The drawings read the side margin of the page from here */}
         <div id="ruler" aria-hidden="true" />
         {children}
+        <ScrollLine />
       </body>
     </html>
   );

@@ -69,8 +69,7 @@ a {
   color: inherit;
   text-decoration: none;
 }
-button,
-select {
+button {
   font: inherit;
   color: inherit;
 }
@@ -78,6 +77,84 @@ button {
   cursor: pointer;
   background: none;
   border: 0;
+}
+/* A thin ink line without a track. It thickens under the pointer, and the area to grab stays 14px. */
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 5px solid transparent;
+  border-radius: 7px;
+  background: var(--bar, var(--edge)) content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 3px;
+  background-color: var(--bar-on, var(--ink-2));
+}
+::-webkit-scrollbar-thumb:active {
+  border-width: 3px;
+  background-color: var(--bar-on, var(--ink));
+}
+.code {
+  --bar: #6f6452;
+  --bar-on: #cdb993;
+}
+/* Firefox has no way to draw the bar, only to make it thin and colour it */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bar, var(--edge)) transparent;
+  }
+}
+/* The page's own bar is drawn by ScrollLine, over the page instead of beside it */
+.scroll-line {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  html {
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar {
+    display: none;
+  }
+  .scroll-line {
+    display: block;
+    position: fixed;
+    z-index: 15;
+    top: 0;
+    right: 0;
+    width: 14px;
+  }
+  .scroll-line::before {
+    content: "";
+    position: absolute;
+    inset: 4px 4px 4px auto;
+    width: 4px;
+    border-radius: 4px;
+    background: var(--edge);
+    transition:
+      width 0.15s,
+      background-color 0.15s;
+  }
+  .scroll-line:is(:hover, :active)::before {
+    width: 8px;
+    background: #c98a12;
+  }
+}
+::selection {
+  background: #c98a12;
+  color: #14110d;
 }
 :focus-visible {
   outline: 3px solid #c98a12;
@@ -113,20 +190,80 @@ b,
   font: 500 28px/1 var(--serif);
   letter-spacing: -0.02em;
 }
-.site select {
-  appearance: none;
-  border: 0;
-  border-bottom: 1.5px solid var(--line);
-  border-radius: 0;
-  padding: 8px 20px 6px 0;
-  font-weight: 600;
-  cursor: pointer;
-  background:
-    linear-gradient(45deg, transparent 50%, var(--ink) 50%) right 5px center/6px 6px no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right 0 center/6px 6px no-repeat;
+.pick {
+  position: relative;
 }
-.site option {
-  color: #14110d;
+.pick button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 8px 2px 6px 0;
+  border-bottom: 1.5px solid var(--line);
+  font-weight: 600;
+  text-align: left;
+  transition: border-color 0.15s;
+}
+.pick button:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--ink);
+}
+.pick button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick svg {
+  flex: none;
+  width: 12px;
+  height: 8px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  transition: transform 0.15s;
+}
+.pick [aria-expanded="true"] svg {
+  transform: scaleY(-1);
+}
+.pick ul {
+  position: absolute;
+  z-index: 7;
+  left: 0;
+  top: calc(100% + 6px);
+  width: max-content;
+  min-width: max(100%, 190px);
+  max-width: min(340px, calc(100vw - 32px));
+  max-height: min(380px, 60vh);
+  overflow: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--bg);
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+}
+.pick li {
+  position: relative;
+  padding: 10px 14px 10px 32px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pick li[data-at] {
+  background: var(--hover);
+}
+.pick li[aria-selected="true"] {
+  font-weight: 650;
+}
+.pick li[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 15px;
+  width: 11px;
+  height: 6px;
+  border: solid var(--ink);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
 }
 .top nav {
   display: flex;
@@ -434,6 +571,14 @@ h1.title {
 }
 .tip b {
   display: block;
+}
+.tip.hint {
+  position: fixed;
+  z-index: 20;
+  transform: none;
+  max-width: 340px;
+  padding: 6px 11px;
+  font-size: 15px;
 }
 .axis {
   font: 400 14px var(--sans);
@@ -995,14 +1140,43 @@ input[readonly] {
   color: var(--ink-2);
   opacity: 0.8;
 }
+input:autofill {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: inset 0 0 0 99px var(--field);
+}
 textarea {
-  resize: vertical;
+  resize: none;
   display: block;
 }
 input[type="checkbox"] {
   width: 19px;
   height: 19px;
-  accent-color: var(--ink);
+  appearance: none;
+  flex: none;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background: var(--field);
+  cursor: pointer;
+}
+input[type="checkbox"]:checked {
+  background: var(--ink);
+}
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 10px;
+  height: 5px;
+  border: solid var(--bg);
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1.5px) rotate(-45deg);
+}
+input[type="number"] {
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
   margin: 0;
 }
 .help {
@@ -1669,6 +1843,7 @@ input[type="range"]::-moz-range-thumb {
   margin-bottom: 10px;
 }
 .check {
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2253,10 +2428,6 @@ body::before {
     gap: 2px 16px;
     padding-top: 10px;
   }
-  .site select {
-    max-width: 100%;
-    text-overflow: ellipsis;
-  }
   .top nav {
     grid-column: 1/-1;
   }
@@ -2284,7 +2455,7 @@ body::before {
   .find kbd {
     display: none;
   }
-  .site select {
+  .site button {
     padding-block: 10px 8px;
   }
   #theme {
@@ -2430,7 +2601,7 @@ body::before {
     flex-wrap: wrap;
     gap: 6px 16px;
   }
-  .bar-row .area select {
+  .bar-row .area button {
     padding-block: 11px 9px;
   }
   .btn {

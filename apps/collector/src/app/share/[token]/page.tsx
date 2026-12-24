@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BarList } from "@/components/dashboard/BarList";
 import { Facts } from "@/components/dashboard/bits";
+import { Hint } from "@/components/dashboard/Hint";
 import { GroundChart } from "@/components/dashboard/GroundChart";
 import { CountryFlag, SourceIcon } from "@/components/dashboard/icons";
 import { PageBar } from "@/components/dashboard/PageBar";
@@ -156,6 +157,7 @@ export default async function PublicSharePage({ params, searchParams }: SharePag
           Counted by <b>Okur</b> without cookies. No single visitor is shown here.
         </p>
       </footer>
+      <Hint />
     </>
   );
 }

@@ -315,7 +315,7 @@ export default async function DashboardOverviewPage({ searchParams }: OverviewPa
                 <QuickLink
                   key={hash}
                   href={visitorHref(site.id, hash, days)}
-                  title={visitorName(hash)}
+                  data-tip={visitorName(hash)}
                   aria-label={`${visitorName(hash)}, here now`}
                 >
                   <Face hash={hash} />

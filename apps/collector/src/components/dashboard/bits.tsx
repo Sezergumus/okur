@@ -82,10 +82,11 @@ export function Facts({ items }: { items: Fact[] }) {
   return (
     <dl>
       {items.map((item) => (
-        <div key={item.label} title={item.title}>
+        <div key={item.label} data-tip={item.title}>
           <dt>{item.label}</dt>
           <dd>
             {item.value}
+            {item.title && <span className="sr">. {item.title}. </span>}
             <small>{item.note || "\u00a0"}</small>
           </dd>
         </div>

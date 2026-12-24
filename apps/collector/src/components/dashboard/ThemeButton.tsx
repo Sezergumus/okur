@@ -46,7 +46,7 @@ export function ThemeButton({ className }: { className?: string }) {
 
   // Both words are in the page and CSS shows the right one, so the server never has to guess.
   return (
-    <button type="button" id="theme" className={className} onClick={flipTheme} title="Alt M">
+    <button type="button" id="theme" className={className} onClick={flipTheme} aria-keyshortcuts="Alt+M" data-tip="Alt M">
       <span className="to-night">
         <span className="sr">Switch to </span>Night
       </span>

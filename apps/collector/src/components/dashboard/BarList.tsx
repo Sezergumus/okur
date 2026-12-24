@@ -184,12 +184,13 @@ export function BarList({ rows, look = "trace", sortable = false, limit = rows.l
                   scroll={row.active === undefined}
                   aria-label={row.active ? `${label}. Filter is on, select to remove it` : label}
                   aria-current={row.active ? "true" : undefined}
-                  title={title}
+                  aria-description={title}
+                  data-tip={title}
                 >
                   {body}
                 </QuickLink>
               ) : (
-                <div className="row" title={title}>
+                <div className="row" data-tip={title}>
                   {body}
                 </div>
               )}

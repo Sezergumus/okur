@@ -2,9 +2,10 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import type { DashboardSite } from "@/db/dashboard";
 import type { DashboardMode } from "@/lib/dashboard-guard";
+import { Pick } from "./Pick";
 import { QuickLink } from "./QuickLink";
 import { ThemeButton } from "./ThemeButton";
 
@@ -39,6 +40,8 @@ export function TopBar({ sites, mode }: { sites: DashboardSite[]; mode: Dashboar
   }, []);
 
   const siteId = params.get("site") ?? sites[0]?.id ?? "";
+  const [, startTransition] = useTransition();
+  const [shownSite, setShownSite] = useOptimistic(siteId);
   const query = (() => {
     const q = new URLSearchParams();
     for (const key of ["site", "days", "section"]) {
@@ -55,7 +58,10 @@ export function TopBar({ sites, mode }: { sites: DashboardSite[]; mode: Dashboar
     if (days) q.set("days", days);
     // A page about one article or one visitor has no counterpart on another site
     const home = NAV.some((item) => item.href === pathname) ? pathname : "/dashboard";
-    router.push(`${home}?${q.toString()}`);
+    startTransition(() => {
+      setShownSite(next);
+      router.push(`${home}?${q.toString()}`);
+    });
   };
 
   return (
@@ -64,19 +70,13 @@ export function TopBar({ sites, mode }: { sites: DashboardSite[]; mode: Dashboar
         Okur
       </QuickLink>
       {sites.length > 0 && (
-        <label className="site">
-          <span className="sr">Site</span>
-          <select
-            value={sites.some((s) => s.id === siteId) ? siteId : sites[0]!.id}
-            onChange={(e) => switchSite(e.target.value)}
-          >
-            {sites.map((site) => (
-              <option key={site.id} value={site.id}>
-                {site.domains[0] ?? site.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Pick
+          className="site"
+          label="Site"
+          value={sites.some((s) => s.id === shownSite) ? shownSite : sites[0]!.id}
+          options={sites.map((site) => ({ value: site.id, label: site.domains[0] ?? site.name }))}
+          onPick={switchSite}
+        />
       )}
       <nav aria-label="Dashboard">
         {NAV.map((item) => (
