@@ -36,21 +36,34 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "default": "./dist/index.js"
     },
     "./auto": {
       "types": "./dist/auto.d.ts",
-      "import": "./dist/auto.js"
+      "default": "./dist/auto.js"
     },
     "./react": {
       "types": "./dist/react.d.ts",
-      "import": "./dist/react.js"
+      "default": "./dist/react.js"
     },
     "./next": {
       "types": "./dist/next.d.ts",
-      "import": "./dist/next.js"
+      "default": "./dist/next.js"
     },
     "./okur.js": "./dist/okur.js"
+  },
+  "typesVersions": {
+    "*": {
+      "auto": [
+        "./dist/auto.d.ts"
+      ],
+      "react": [
+        "./dist/react.d.ts"
+      ],
+      "next": [
+        "./dist/next.d.ts"
+      ]
+    }
   },
   "peerDependencies": {
     "react": ">=18.0.0"
