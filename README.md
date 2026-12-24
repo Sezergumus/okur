@@ -6,7 +6,7 @@ Okur Analytics is the sister product of [Koru Uptime](https://github.com/Sezergu
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSezergumus%2Fokur&root-directory=apps%2Fcollector&project-name=okur-analytics&repository-name=okur-analytics&env=DATABASE_URL,OKUR_DASHBOARD_PASSWORD&envDescription=Standard%20PostgreSQL%20URL%20and%20a%20password%20to%20unlock%20the%20remote%20dashboard)
 
-- **Landing & Interactive Sandbox:** [website/](./website) (deployed to GitHub Pages via [.github/workflows/pages.yml](./.github/workflows/pages.yml))
+- **Landing Page:** [website/](./website) (deployed to GitHub Pages via [.github/workflows/pages.yml](./.github/workflows/pages.yml))
 - **npm Tracker Package:** [`packages/tracker`](./packages/tracker) (`okur`, MIT, `< 3 KB` gzip — ESM, `okur/auto`, `okur/react`, `okur/next`)
 - **Integration Snippets:** [docs/integration.md](./docs/integration.md)
 - **Contributing & Governance:** [CONTRIBUTING.md](./CONTRIBUTING.md) · [CLA.md](./CLA.md) · [SECURITY.md](./SECURITY.md) · [CHANGELOG.md](./CHANGELOG.md)

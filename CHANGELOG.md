@@ -29,5 +29,5 @@ First public open-source release of **Okur Analytics** (*Koru guards, Okur reads
   - Retention pruning via `pnpm db:prune` and `CRON_SECRET`-protected `/api/cron/prune`.
 - **Self-Hosting & Launch:**
   - Multi-stage production `Dockerfile`, single-command `docker-compose.yml` (`collector + postgres`), and GHCR multi-arch publish workflow.
-  - Editorial landing page & interactive Reading Ledger sandbox (`website/`) with GitHub Pages deployment workflow.
+  - Illustrated landing page (`website/`) that measures your own visit with Okur's reading rule, with GitHub Pages deployment workflow.
   - Open-source governance: split MIT / AGPL-3.0-only licensing, `CONTRIBUTING.md`, `CLA.md`, and `SECURITY.md`.

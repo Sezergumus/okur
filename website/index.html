@@ -1,1527 +1,198 @@
-<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Okur Analytics: Reading stories for technical blogs</title>
-    <meta
-      name="description"
-      content="Cookie-free reading analytics with daily ink portraits, true read rates, and per-section dwell."
-    />
-    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
-    <link rel="icon" type="image/png" href="./assets/favicon.png" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://sezergumus.github.io/okur/" />
-    <meta property="og:title" content="Okur Analytics: Reading stories for technical blogs" />
-    <meta
-      property="og:description"
-      content="Cookie-free reading analytics with daily ink portraits, true read rates, and per-section dwell."
-    />
-    <meta property="og:image" content="https://sezergumus.github.io/okur/assets/og.png" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="./styles.css" />
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem("okur.theme");
-          if (stored === "dark" || stored === "light") {
-            document.documentElement.setAttribute("data-theme", stored);
-          } else {
-            document.documentElement.setAttribute("data-theme", "light");
-          }
-        } catch (e) {}
-      })();
-    </script>
-  </head>
-  <body>
-    <a href="#top" class="skip-link">Skip to content</a>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Okur Analytics: Reading stories for technical blogs</title>
+<meta name="description" content="Cookie-free reading analytics with daily ink portraits, true read rates, and per-section dwell.">
+<link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+<link rel="icon" type="image/png" href="./assets/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sezergumus.github.io/okur/">
+<meta property="og:title" content="Okur Analytics: Reading stories for technical blogs">
+<meta property="og:description" content="Cookie-free reading analytics with daily ink portraits, true read rates, and per-section dwell.">
+<meta property="og:image" content="https://sezergumus.github.io/okur/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>(function(t){try{t=localStorage.getItem("okur.theme")}catch(e){}document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"})()</script>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<a class="skip" href="#dig">Skip to content</a>
+<div class="scene" id="scene">
+  <svg id="sky" aria-hidden="true"></svg>
+  <header class="nav">
+    <a class="wordmark" href="#top">Okur</a>
+    <nav class="links" aria-label="Primary">
+      <a href="#readers">Features</a>
+      <a href="#install">Self-host</a>
+      <a class="keep" href="https://github.com/Sezergumus/okur">GitHub</a>
+      <button type="button" id="theme">Night</button>
+    </nav>
+  </header>
 
-    <!-- Live 40% viewport reading-line detector overlay -->
-    <div id="reading-line-overlay" class="reading-line-overlay" data-visible="false" aria-hidden="true">
-      <div class="reading-line-tag">
-        <span class="reading-line-dot"></span>
-        <span>40% reading line</span>
-        <span class="reading-line-sep">·</span>
-        <strong id="line-active-section">Surface · Hero</strong>
+  <section class="hero" id="top" data-stop="The surface">
+    <h1><span>Know who <b>actually <em class="mob">read</em></b></span><span><em class="desk">read</em> your essay.</span></h1>
+    <div class="pitch">
+      <p>Okur is reading analytics for technical blogs. See who finished, who skimmed and where they stopped, without cookies.</p>
+      <div class="actions">
+        <a class="btn fill" href="#install">Self-host free</a>
+        <a class="btn" href="#dig">Follow the lamp down</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="ground" id="ground">
+    <canvas id="rock" aria-hidden="true"></canvas>
+    <svg id="earth" aria-hidden="true"></svg>
+    <div class="dark" aria-hidden="true"><div class="track"><i></i></div></div>
+    <svg id="burrow" aria-hidden="true"></svg>
+
+    <div class="layer opened" data-stop="The surface">
+      <p class="lead">412 people opened this essay.</p>
+      <p class="note">Example data. Every stone on the way down is one of them.</p>
+      <span class="carve" aria-hidden="true">412</span>
+    </div>
+
+    <div class="layer l1" id="dig" data-left="119" data-stop="Why pageviews lie">
+      <div class="words">
+        <h2>Why pageviews lie about attention</h2>
+        <p class="passage">A pageview is counted the moment a tab opens. Nobody has read a word yet. The number goes up the same way for someone who stays six minutes and someone who leaves in three seconds.</p>
+      </div>
+      <span class="carve" aria-hidden="true">71%</span>
+      <p class="cap"><b>71%</b> were still reading after 14 seconds. 119 people stopped here.</p>
+    </div>
+
+    <div class="layer l2" data-left="79" data-stop="The trouble with scroll depth">
+      <span class="carve" aria-hidden="true">52%</span>
+      <div class="words">
+        <p class="passage">Scroll depth does not settle it. A quick flick to the bottom scores a perfect 100%, and so does a careful read. What separates them is how long each section stayed in front of someone.</p>
+      </div>
+      <p class="cap"><b>52%</b> were still reading after a minute. 79 more stopped here.</p>
+    </div>
+
+    <div class="layer l3" data-left="53" data-stop="The 40% line">
+      <div class="words">
+        <p class="passage">So Okur draws a line across the screen, 40% of the way down, and times each section as it crosses. The lamp is hanging on that line now.</p>
+      </div>
+      <span class="carve" aria-hidden="true">39%</span>
+      <p class="cap"><b>39%</b> read to the end. 53 stopped just short of it.</p>
+    </div>
+
+    <div class="room across sun" id="finished" data-fill="#f5dc6b" data-night="#e6c356" data-stop="The ones who finished">
+      <h2 class="big">161 people read the whole essay.</h2>
+      <p>Okur counts a read when someone reaches the end and spends at least 40% of the time the text needs. Everyone else skimmed it or left early.</p>
+      <img class="mascot" src="./assets/mascot.webp" width="524" height="482" alt="A mole in a miner’s helmet, reading a book by its headlamp">
+    </div>
+
+    <div class="room wide" id="readers" data-fill="#faf6ee" data-night="#332b1f" data-stop="Today’s readers">
+      <h2>Every reader gets a name for the day.</h2>
+      <p>Pick one and follow the visit.</p>
+      <div class="readers">
+        <div class="roster" role="tablist" aria-label="Readers"></div>
+        <div class="visit" role="tabpanel" aria-live="polite"></div>
       </div>
     </div>
 
-    <!-- Minimalist Berry-inspired Masthead + Live Circular Ink Clock -->
-    <header class="masthead">
-      <div class="container masthead-inner">
-        <div class="masthead-left">
-          <a href="#top" class="brand-lockup">
-            <img
-              src="./assets/mascot-stamp.webp"
-              alt="Okur Analytics stamp"
-              class="brand-stamp"
-              width="26"
-              height="26"
-            />
-            <span class="wordmark"><span class="wordmark-mark">Okur</span></span>
-          </a>
-
-          <button
-            type="button"
-            id="header-clock-btn"
-            class="ink-clock-pill"
-            title="Your live engaged reading time on this page (0 cookies · 0 B sent). Click to see your report card."
-          >
-            <span class="ink-clock-disc" aria-hidden="true">
-              <span class="ink-clock-hand" id="ink-clock-hand"></span>
-            </span>
-            <span class="mono" id="header-clock-val">00:00</span>
-          </button>
-        </div>
-
-        <div class="nav-capsule">
-          <nav class="capsule-links" aria-label="Primary">
-            <a href="#sandbox">Stories &amp; Ledger</a>
-            <a href="#manual">Under the Hood</a>
-            <a href="#quickstart">Self-Host</a>
-            <a href="#report-card">Your Card</a>
-          </nav>
-
-          <span class="capsule-divider" aria-hidden="true"></span>
-
-          <button
-            id="theme-toggle"
-            type="button"
-            class="capsule-theme-btn"
-            aria-label="Toggle Daylight Paper and Night Lamp theme (Alt+M)"
-            title="Switch Daylight Paper / Night Lamp (Alt+M)"
-          >
-            <svg
-              id="theme-icon-moon"
-              class="theme-svg"
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-            </svg>
-            <svg
-              id="theme-icon-sun"
-              class="theme-svg"
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2" />
-              <path d="M12 20v2" />
-              <path d="m4.93 4.93 1.41 1.41" />
-              <path d="m17.66 17.66 1.41 1.41" />
-              <path d="M2 12h2" />
-              <path d="M20 12h2" />
-              <path d="m6.34 17.66-1.41 1.41" />
-              <path d="m19.07 4.93-1.41 1.41" />
-            </svg>
-            <span id="theme-pill-label">Night Lamp</span>
-            <kbd class="kbd-hint">Alt M</kbd>
-          </button>
-
-          <a
-            href="https://github.com/Sezergumus/okur"
-            class="capsule-gh"
-            target="_blank"
-            rel="noreferrer"
-          >
-            GitHub
-          </a>
-
-          <a href="#quickstart" class="capsule-cta">Get Okur</a>
+    <div class="carved" id="slow" data-stop="Where they slowed down">
+      <div class="carved-head">
+        <h2>See where they slowed down.</h2>
+        <div class="seg" role="group" aria-label="Measure">
+          <button type="button" data-mode="total" aria-pressed="true">Time spent</button>
+          <button type="button" data-mode="per" aria-pressed="false">Per 100 words</button>
         </div>
       </div>
-    </header>
+      <p>Each hole is one section of the essay. The deeper it goes, the longer readers stayed.</p>
+      <div class="holes"></div>
+    </div>
 
-    <!-- B5: Right-Edge Digging Tunnel Depth Rail (Miner descends as you scroll!) -->
-    <nav class="tunnel-rail" aria-label="Reading depth tunnel">
-      <div class="tunnel-track" aria-hidden="true">
-        <div class="tunnel-fill" id="tunnel-rail-fill"></div>
-        <div class="tunnel-digger" id="tunnel-digger" title="Scroll depth tunnel">
-          <img src="./assets/mascot-stamp.webp" alt="" width="20" height="20" />
+    <div class="pair">
+      <div class="room night" id="midnight" data-fill="#2b3550" data-night="#2b3550" data-stop="Midnight">
+        <img class="who" id="whoImg" src="./assets/avatars/quiet-lantern.svg" alt="" width="132" height="132">
+        <p class="whoname" id="whoName" aria-live="polite">Quiet Lantern</p>
+        <h2>At midnight the names are gone.</h2>
+        <p>Okur deletes the day’s salt, so today’s reader cannot be matched to yesterday’s. IP addresses are never stored.</p>
+        <button class="btn ghost" type="button" id="midnightBtn">Skip to midnight</button>
+      </div>
+      <div class="room clock" id="clock" data-fill="#faf6ee" data-night="#332b1f" data-from="midnight" data-stop="The stopped clock">
+        <p class="time" id="liveTime">0:00</p>
+        <p class="state" id="liveState">Counting your visit</p>
+        <h2>Leave the tab and the clock stops.</h2>
+        <p>It also pauses after 15 seconds without a scroll, tap or key. Try it with this page.</p>
+      </div>
+    </div>
+
+    <div class="room wide essay" id="essay" data-fill="#faf6ee" data-night="#332b1f" data-stop="Only the essay">
+      <div>
+        <h2>Only the essay counts.</h2>
+        <p>Mark the parts that are not writing with <code>data-okur-ignore</code> and they stay out of the word count.</p>
+        <p>Your own visits can stay out too. Open <code>?notrack=1</code> once in each browser you use.</p>
+      </div>
+      <div class="page">
+        <span class="out">Table of contents</span>
+        <div class="in"><strong>Measuring real reading without cookies</strong><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>1,480 words</b></div>
+        <span class="out">Related posts</span>
+        <span class="out">Comments</span>
+      </div>
+    </div>
+
+    <div class="pair flip">
+      <div class="room keys" id="keys" data-fill="#f5dc6b" data-night="#332b1f" data-stop="The keyboard">
+        <h2>Work it from the keyboard.</h2>
+        <dl>
+          <div><dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>Jump to a page or filter by source</dd></div>
+          <div><dt><kbd>J</kbd><kbd>K</kbd></dt><dd>Move through your readers</dd></div>
+          <div><dt><kbd>Alt</kbd><kbd>M</kbd></dt><dd>Switch to night reading, here too</dd></div>
+        </dl>
+        <p>Export any view as CSV or JSON.</p>
+      </div>
+      <div class="room door" id="door" data-fill="#faf6ee" data-night="#332b1f" data-from="keys" data-stop="The private door">
+        <h2>Your panel stays yours.</h2>
+        <p>Keep it on your laptop, or put it behind a password.</p>
+        <ul>
+          <li><span>/dashboard</span><b>Password</b></li>
+          <li><span>/share/9k2x…4p8m</span><b>Read-only link, if you want one</b></li>
+        </ul>
+        <p>Shared links show totals, never a reader’s visit.</p>
+      </div>
+    </div>
+
+    <div class="carved install" id="install" data-stop="Self-hosting">
+      <h2>One script. Your database.</h2>
+      <p>The tracker is 2.9 KB. Your data sits in plain Postgres, on Docker or on Vercel with Neon.</p>
+      <div class="tabs" role="tablist" aria-label="Install with"></div>
+      <div class="codebox"><pre tabindex="0"><code id="code"></code></pre><button type="button" class="copy" id="copy">Copy</button></div>
+      <div class="actions">
+        <a class="btn lamp" href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSezergumus%2Fokur&amp;root-directory=apps%2Fcollector&amp;project-name=okur-analytics&amp;repository-name=okur-analytics&amp;env=DATABASE_URL,OKUR_DASHBOARD_PASSWORD&amp;envDescription=Standard%20PostgreSQL%20URL%20and%20a%20password%20to%20unlock%20the%20remote%20dashboard">Deploy to Vercel</a>
+        <a class="btn ghost" href="https://github.com/Sezergumus/okur/blob/main/docs/integration.md">Read the integration guide</a>
+      </div>
+    </div>
+
+    <div class="room across last" id="you" data-fill="#cdbb98" data-night="#3a3224" data-stop="The bottom">
+      <div class="youcard">
+        <img src="./assets/avatars/curious-owl.svg" alt="" width="190" height="190">
+        <div>
+          <p class="youname">Today you would be <b>Curious Owl</b>.</p>
+          <h2 class="big" id="verdict">You skimmed it.</h2>
+          <p id="youLine"></p>
+          <div class="actions"><a class="btn fill" href="https://github.com/Sezergumus/okur">Find out who reads yours</a></div>
         </div>
       </div>
-      <div class="tunnel-stops mono">
-        <a href="#hero" class="tunnel-stop" data-rail-target="#hero" aria-current="true">
-          <span>0m</span><em>Surface</em>
-        </a>
-        <a href="#sandbox" class="tunnel-stop" data-rail-target="#sandbox">
-          <span>30m</span><em>Stories</em>
-        </a>
-        <a href="#manual" class="tunnel-stop" data-rail-target="#manual">
-          <span>60m</span><em>Method</em>
-        </a>
-        <a href="#quickstart" class="tunnel-stop" data-rail-target="#quickstart">
-          <span>80m</span><em>Install</em>
-        </a>
-        <a href="#report-card" class="tunnel-stop" data-rail-target="#report-card">
-          <span>100m</span><em>Your Card</em>
-        </a>
-      </div>
-    </nav>
-
-    <main id="top">
-      <!-- ================================================================ -->
-      <!-- §01 WARM STORY-FIRST HERO                                        -->
-      <!-- ================================================================ -->
-      <section
-        id="hero"
-        class="hero"
-        data-demo-section="#hero"
-        data-section-label="0m · Surface"
-      >
-        <div class="hero-atmosphere" aria-hidden="true"></div>
-
-        <div class="container hero-container">
-          <div class="hero-grid-hook">
-            <!-- Left column: Concise pitch + Your Reader Card Today -->
-            <div class="hero-pitch">
-              <div class="hero-kicker mono reveal reveal-1">
-                <span>NO COOKIE BANNER</span>
-                <span class="kicker-sep">·</span>
-                <span>2.9 KB</span>
-                <span class="kicker-sep">·</span>
-                <span>SELF-HOSTED</span>
-              </div>
-
-              <h1 class="hero-headline reveal reveal-2">
-                <span class="headline-primary">Know who actually <em>read</em> your essay.</span>
-                <span class="headline-muted">Not just who opened the tab.</span>
-              </h1>
-
-              <p class="hero-lede reveal reveal-3">
-                Zero cookies. Daily ink portraits for anonymous readers, plus true read rates and
-                where attention slowed down.
-              </p>
-
-              <!-- B1: YOUR EPHEMERAL READER IDENTITY CARD -->
-              <div class="persona-card reveal reveal-3" id="hero-persona-card">
-                <div class="persona-avatar-wrap">
-                  <img
-                    id="you-avatar-img"
-                    src="./assets/avatars/curious-owl.svg"
-                    alt="Your daily anonymous Okur ink portrait"
-                    class="persona-avatar"
-                    width="58"
-                    height="58"
-                  />
-                  <span class="persona-live-dot" title="Active right now"></span>
-                </div>
-
-                <div class="persona-info">
-                  <div class="persona-eyebrow mono">
-                    <span>TODAY YOU ARE</span>
-                    <span class="persona-code" id="you-code">#a4f9c2</span>
-                  </div>
-                  <div class="persona-name serif" id="you-name">Curious Owl</div>
-                  <div class="persona-note">
-                    Zero cookies. Resets at midnight UTC.
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  id="reroll-persona-btn"
-                  class="reroll-btn mono"
-                  title="Simulate UTC midnight salt rotation to get a new anonymous persona"
-                >
-                  <span>Midnight</span>
-                  <span class="reroll-icon" aria-hidden="true">↻</span>
-                </button>
-              </div>
-
-              <!-- Actions + concise scroll hook -->
-              <div class="hero-actions reveal reveal-4">
-                <a href="#report-card" class="btn btn-ink btn-lg">
-                  See your reading card ↓
-                </a>
-                <a href="#sandbox" class="btn btn-lg">Meet live readers</a>
-                <a href="#quickstart" class="btn btn-quiet btn-lg">Self-host free</a>
-              </div>
-
-              <p class="curiosity-whisper reveal reveal-4">
-                Scroll to the bottom for your live reading card (nothing leaves your browser).
-              </p>
-            </div>
-
-            <!-- Right column: Open Paper Essay Sheet + Margin Reader Notes + One-Click Okur vs. Other Tools Toggle -->
-            <div class="hero-stage-wrap reveal reveal-3">
-              <div class="hero-paper-stage" id="hero-paper-stage" data-view="okur">
-                <div class="hero-paper-bar">
-                  <div class="hero-paper-bar-label mono">
-                    <span class="live-dot" aria-hidden="true"></span>
-                    <span id="hero-stage-kicker">SAME 3 VISITORS · ALL REACHED THE END</span>
-                  </div>
-
-                  <div
-                    class="hero-lens-toggle"
-                    role="group"
-                    aria-label="Compare what Okur sees versus other analytics tools"
-                  >
-                    <button
-                      type="button"
-                      class="hero-lens-btn"
-                      data-hero-lens="okur"
-                      aria-pressed="true"
-                    >
-                      With Okur
-                    </button>
-                    <button
-                      type="button"
-                      class="hero-lens-btn"
-                      data-hero-lens="others"
-                      aria-pressed="false"
-                    >
-                      Other tools
-                    </button>
-                  </div>
-                </div>
-
-                <div class="hero-essay-sheet">
-                  <div class="hero-essay-head">
-                    <div class="hero-essay-eyebrow mono">
-                      BLOG.EXAMPLE.COM · 1,480 WORDS · 68% READ RATE
-                    </div>
-                    <h2 class="hero-essay-title serif">Why pageviews lie about attention</h2>
-                  </div>
-
-                  <div class="hero-essay-rows">
-                    <div class="hero-essay-row hero-essay-row-before-line">
-                      <div class="hero-margin-note" data-tone="skim">
-                        <img
-                          src="./assets/avatars/swift-badger.svg"
-                          alt=""
-                          width="28"
-                          height="28"
-                        />
-                        <div class="hero-margin-copy">
-                          <strong class="serif">Swift Badger</strong>
-                          <span class="mono">5s · Skimmed</span>
-                        </div>
-                      </div>
-                      <div class="hero-essay-body">
-                        <h3 class="serif">i. The 3-second bounce illusion</h3>
-                        <p>
-                          Most tools log a hit before anyone reads past the title.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div class="hero-essay-line" aria-hidden="true">
-                      <span class="mono">40% READING LINE</span>
-                    </div>
-
-                    <div class="hero-essay-row hero-essay-row-after-line">
-                      <div class="hero-margin-note" data-peak="true">
-                        <img
-                          src="./assets/avatars/patient-archivist.svg"
-                          alt=""
-                          width="28"
-                          height="28"
-                        />
-                        <div class="hero-margin-copy">
-                          <strong class="serif">Patient Archivist</strong>
-                          <span class="mono">1m 05s · Paused</span>
-                        </div>
-                      </div>
-                      <div class="hero-essay-body">
-                        <h3 class="serif">ii. Measuring along the 40% line</h3>
-                        <p>
-                          Headings accrue active dwell only when crossing the eye line.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div class="hero-essay-row">
-                      <div class="hero-margin-note" data-tone="read">
-                        <img
-                          src="./assets/avatars/quiet-lantern.svg"
-                          alt=""
-                          width="28"
-                          height="28"
-                        />
-                        <div class="hero-margin-copy">
-                          <strong class="serif">Quiet Lantern</strong>
-                          <span class="mono">52s · Read ✓</span>
-                        </div>
-                      </div>
-                      <div class="hero-essay-body">
-                        <h3 class="serif">iii. Honest reading, zero cookies</h3>
-                        <p>
-                          Daily salts reset at midnight UTC. No popups, no stored IP.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Revealed cleanly on top when user clicks "Other tools" -->
-                  <div class="hero-others-overlay" id="hero-others-overlay" aria-hidden="true">
-                    <div class="hero-others-card">
-                      <div class="hero-others-pill mono">OTHER ANALYTICS · SAME 3 VISITS</div>
-                      <div class="hero-others-stat-row">
-                        <div class="hero-others-big mono">3 views</div>
-                        <div class="hero-others-badge mono">0% bounce rate</div>
-                      </div>
-                      <p class="hero-others-desc">
-                        All three visitors hit the footer, so classic tools treat
-                        <strong>Swift Badger (14s)</strong> like
-                        <strong>Patient Archivist (4m 12s)</strong>.
-                      </p>
-                      <div class="hero-others-missing mono">
-                        <span>✕ No read vs. skim</span>
-                        <span>✕ No heading dwell</span>
-                        <span>✕ Cookie popup</span>
-                      </div>
-                      <button
-                        type="button"
-                        class="hero-others-back mono"
-                        data-hero-lens="okur"
-                      >
-                        Reveal what Okur sees ←
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="hero-paper-foot mono">
-                  <span id="hero-paper-foot-note">
-                    2 read deeply · 1 skimmed · 0 cookies
-                  </span>
-                  <button
-                    type="button"
-                    id="hero-paper-flip-btn"
-                    class="hero-paper-flip-btn mono"
-                  >
-                    See what other tools show →
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- C3 + B4: Live Readers Library Strip peeking right inside the first screen! -->
-          <div class="readers-ribbon reveal reveal-4" aria-label="Live anonymous readers preview">
-            <div class="readers-ribbon-head mono">
-              <span class="ribbon-title">
-                <span class="live-dot" aria-hidden="true"></span>
-                <span>READING NOW ON EXAMPLE.COM</span>
-              </span>
-              <a href="#sandbox" class="ribbon-more">Open ledger ↓</a>
-            </div>
-
-            <div class="readers-strip" id="hero-readers-strip">
-              <button type="button" class="reader-chip" data-jump-persona="quiet-lantern">
-                <img src="./assets/avatars/quiet-lantern.svg" alt="" width="34" height="34" />
-                <div>
-                  <strong class="serif">Quiet Lantern</strong>
-                  <span class="mono">HN · 4m 12s · Read ✓</span>
-                </div>
-              </button>
-
-              <button type="button" class="reader-chip" data-jump-persona="amber-quill">
-                <img src="./assets/avatars/amber-quill.svg" alt="" width="34" height="34" />
-                <div>
-                  <strong class="serif">Amber Quill</strong>
-                  <span class="mono">copied snippet · 2 sessions</span>
-                </div>
-              </button>
-
-              <button type="button" class="reader-chip" data-jump-persona="swift-badger">
-                <img src="./assets/avatars/swift-badger.svg" alt="" width="34" height="34" />
-                <div>
-                  <strong class="serif">Swift Badger</strong>
-                  <span class="mono">LinkedIn · 14s · Skimmed</span>
-                </div>
-              </button>
-
-              <button type="button" class="reader-chip" data-jump-persona="inky-scribe">
-                <img src="./assets/avatars/inky-scribe.svg" alt="" width="34" height="34" />
-                <div>
-                  <strong class="serif">Inky Scribe</strong>
-                  <span class="mono">paused on #reading-line</span>
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- §02 SAND-MAT STAGE: READER STORIES (A1/A4) + MARGIN LEDGER       -->
-      <!-- ================================================================ -->
-      <section
-        id="sandbox"
-        class="mat-stage"
-        data-demo-section="#sandbox"
-        data-section-label="30m · Reader Stories"
-      >
-        <div class="container">
-          <!-- Visitors-inspired notched tab pill -->
-          <div class="stage-notch-wrap">
-            <div class="stage-notch" role="tablist" aria-label="Interactive demo view">
-              <button
-                type="button"
-                role="tab"
-                class="notch-tab"
-                data-stage-tab="stories"
-                aria-selected="true"
-              >
-                Reader Stories &amp; Avatars
-              </button>
-              <button
-                type="button"
-                role="tab"
-                class="notch-tab"
-                data-stage-tab="article"
-                aria-selected="false"
-              >
-                Article Margin Tunnel
-              </button>
-              <button
-                type="button"
-                role="tab"
-                class="notch-tab"
-                data-stage-tab="live"
-                aria-selected="false"
-              >
-                <span class="live-dot live-dot-sm" aria-hidden="true"></span>
-                Your Live Session
-              </button>
-            </div>
-          </div>
-
-          <div class="ledger-sheet">
-            <!-- TAB 1: A1 + A4 READER STORIES & DAILY AVATARS (Default! Warm & Human!) -->
-            <div id="stage-panel-stories" class="stage-panel" data-active="true">
-              <div class="sheet-chrome">
-                <div class="sheet-chrome-left mono">
-                  <span class="live-dot" aria-hidden="true"></span>
-                  <span>TODAY&apos;S READERS · NEW NAMES AT MIDNIGHT</span>
-                </div>
-                <span class="mono" style="font-size: 0.69rem; color: var(--ink-muted)">
-                  Pick a reader
-                </span>
-              </div>
-
-              <div class="stories-split">
-                <!-- Left Rail: Real Okur Daily Visitor Roster -->
-                <div class="stories-roster" id="stories-roster" role="listbox" aria-label="Sample anonymous readers"></div>
-
-                <!-- Right Pane: Interfere × Okur Visitor Story Timeline -->
-                <div class="stories-detail" id="stories-detail">
-                  <div class="story-profile-bar">
-                    <div class="story-profile-id">
-                      <img
-                        id="story-avatar"
-                        src="./assets/avatars/quiet-lantern.svg"
-                        alt=""
-                        class="story-avatar-lg"
-                        width="64"
-                        height="64"
-                      />
-                      <div>
-                        <div class="mono story-code-line">
-                          <span id="story-code">#7c2e19</span>
-                          <span>·</span>
-                          <span id="story-device">macOS · Safari · Germany</span>
-                        </div>
-                        <h2 class="serif story-name" id="story-name">Quiet Lantern</h2>
-                        <div class="story-summary" id="story-summary"></div>
-                      </div>
-                    </div>
-
-                    <div class="story-stats mono">
-                      <div><span>Engaged</span><strong id="story-engaged">4m 12s</strong></div>
-                      <div><span>Articles read</span><strong id="story-reads">2 / 2</strong></div>
-                      <div><span>Events</span><strong id="story-events">1</strong></div>
-                    </div>
-                  </div>
-
-                  <ol class="story-timeline" id="story-timeline"></ol>
-
-                  <div class="story-privacy-foot mono">
-                    <span>↻ Resets at midnight UTC. No cookies, no IP stored.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 2: ARTICLE MARGIN & DAILY READERSHIP (With WPM Slider, Pinned Chart & Polar Inspector) -->
-            <div id="stage-panel-article" class="stage-panel" data-active="false" hidden>
-              <div class="sheet-chrome">
-                <div class="sheet-chrome-left mono">
-                  <span class="live-dot" aria-hidden="true"></span>
-                  <span>EXAMPLE.COM · SAMPLE READING LEDGER</span>
-                </div>
-                <div class="article-tabs" id="sandbox-article-tabs" role="group" aria-label="Sample articles"></div>
-              </div>
-
-              <div class="ledger-sheet-top">
-                <div>
-                  <div class="sheet-eyebrow mono" id="sandbox-article-path">/blog/measuring-real-reading</div>
-                  <h2 class="sheet-title" id="sandbox-article-title"></h2>
-                  <div class="sheet-meta mono" id="sandbox-article-meta"></div>
-                </div>
-                <label class="wpm-calibrator">
-                  <span class="wpm-label">Reading speed threshold</span>
-                  <div class="wpm-slider-row">
-                    <input
-                      id="wpm-slider"
-                      type="range"
-                      min="160"
-                      max="320"
-                      step="10"
-                      value="230"
-                      aria-valuetext="230 words per minute"
-                    />
-                    <strong id="wpm-value" class="mono">230 wpm</strong>
-                  </div>
-                </label>
-              </div>
-
-              <div class="sheet-kpis" id="sandbox-kpis">
-                <div class="sheet-kpi">
-                  <div class="sheet-kpi-head">
-                    <span>Daily visitors</span>
-                    <span class="delta-pill" id="kpi-delta-visitors">+14%</span>
-                  </div>
-                  <div class="sheet-kpi-val" id="kpi-visitors">0</div>
-                  <div class="sheet-kpi-sub" id="kpi-views">0 views</div>
-                </div>
-
-                <div class="sheet-kpi sheet-kpi-hero">
-                  <div class="sheet-kpi-head">
-                    <span>Read rate</span>
-                    <span class="delta-pill delta-pill-read" id="kpi-delta-read">+6 pt</span>
-                  </div>
-                  <div class="sheet-kpi-val" id="kpi-read-rate" style="color: var(--read)">0%</div>
-                  <div class="sheet-kpi-sub" id="kpi-read-sub">0% skimmed</div>
-                </div>
-
-                <div class="sheet-kpi">
-                  <div class="sheet-kpi-head">
-                    <span>Median engaged</span>
-                    <span class="delta-pill" id="kpi-delta-engaged">+18s</span>
-                  </div>
-                  <div class="sheet-kpi-val" id="kpi-engaged">0s</div>
-                  <div class="sheet-kpi-sub">Only while tab is active</div>
-                </div>
-
-                <div class="sheet-kpi">
-                  <div class="sheet-kpi-head">
-                    <span>Median scroll</span>
-                    <span class="delta-pill" id="kpi-delta-scroll">depth</span>
-                  </div>
-                  <div class="sheet-kpi-val" id="kpi-scroll">0%</div>
-                  <div class="sheet-kpi-sub">Deepest point per view</div>
-                </div>
-              </div>
-
-              <div class="outcome-strip">
-                <div class="outcome-bar" id="outcome-bar" role="img" aria-label="Reading outcomes breakdown">
-                  <div id="seg-read" class="outcome-seg outcome-seg-read"></div>
-                  <div id="seg-skim" class="outcome-seg outcome-seg-skim"></div>
-                  <div id="seg-left" class="outcome-seg outcome-seg-left"></div>
-                </div>
-                <div class="outcome-legend" id="outcome-legend" aria-live="polite">
-                  <span class="legend-item">
-                    <span class="swatch" style="background: var(--read)"></span>
-                    <strong>Read</strong> <span class="mono" id="leg-read">0%</span>
-                  </span>
-                  <span class="legend-item">
-                    <span class="swatch" style="background: var(--skim)"></span>
-                    <strong>Skimmed</strong> <span class="mono" id="leg-skim">0%</span>
-                  </span>
-                  <span class="legend-item">
-                    <span class="swatch" style="background: var(--left-early)"></span>
-                    <strong>Left early</strong> <span class="mono" id="leg-left">0%</span>
-                  </span>
-                  <span class="outcome-formula mono" id="outcome-formula"></span>
-                </div>
-              </div>
-
-              <div class="sheet-split">
-                <div class="sheet-pane">
-                  <div class="pane-head">
-                    <div>
-                      <h3 class="pane-title">Where readers slow down</h3>
-                      <div class="pane-sub mono">
-                        Click a heading to inspect
-                      </div>
-                    </div>
-                    <div class="seg-group" role="group" aria-label="Dwell normalization">
-                      <button type="button" class="seg-btn" data-dwell-mode="total" aria-pressed="true">
-                        Total dwell
-                      </button>
-                      <button type="button" class="seg-btn" data-dwell-mode="per100" aria-pressed="false">
-                        Per 100 words
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="margin-col-labels mono">
-                    <span>Depth</span>
-                    <span>Article heading skeleton</span>
-                    <span class="margin-col-right" id="margin-scale-label">Scale 1m 34s</span>
-                  </div>
-
-                  <div class="margin-list" id="margin-list"></div>
-                </div>
-
-                <div class="sheet-pane sheet-pane-right">
-                  <div class="pane-head">
-                    <div>
-                      <h3 class="pane-title">Daily readership</h3>
-                      <div class="pane-sub mono">Event pins · ← / → keys</div>
-                    </div>
-                    <div class="seg-group" role="group" aria-label="Chart range">
-                      <button type="button" class="seg-btn" data-chart-days="7" aria-pressed="false">7d</button>
-                      <button type="button" class="seg-btn" data-chart-days="14" aria-pressed="true">14d</button>
-                    </div>
-                  </div>
-
-                  <div class="chart-legend" id="chart-legend" aria-live="polite"></div>
-
-                  <div class="chart-wrap" id="chart-wrap">
-                    <svg
-                      id="traffic-svg"
-                      class="chart-svg"
-                      viewBox="0 0 420 194"
-                      role="img"
-                      tabindex="0"
-                      aria-label="Daily readership chart"
-                    ></svg>
-                    <div id="chart-tooltip" class="chart-tooltip" data-visible="false" aria-hidden="true"></div>
-                  </div>
-
-                  <div class="polar-inspector">
-                    <div class="inspector-head mono">
-                      <span>SECTION INSPECTOR</span>
-                      <span id="insp-sec-tag">#reading-line</span>
-                    </div>
-                    <div class="inspector-title serif" id="insp-sec-title">
-                      The 40% reading line &amp; section tunnels
-                    </div>
-                    <dl class="spec-ledger spec-ledger-compact">
-                      <div class="spec-row">
-                        <dt>Active median / P75</dt>
-                        <dd id="insp-dwell">1m 5s / 1m 34s</dd>
-                      </div>
-                      <div class="spec-row">
-                        <dt>Reading pace</dt>
-                        <dd id="insp-pace">19.1s / 100w</dd>
-                      </div>
-                      <div class="spec-row">
-                        <dt>Reader reach</dt>
-                        <dd id="insp-reach">84% of views</dd>
-                      </div>
-                      <div class="spec-row">
-                        <dt>Counted as read</dt>
-                        <dd id="spec-rule-cond">Reached end + 2m 34s</dd>
-                      </div>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 3: YOUR LIVE CLIENT-SIDE SESSION -->
-            <div id="stage-panel-live" class="stage-panel" data-active="false" hidden>
-              <div class="sheet-chrome">
-                <div class="sheet-chrome-left mono">
-                  <span class="live-dot" aria-hidden="true"></span>
-                  <span>MEASURED LOCALLY ON THIS PAGE · NOTHING SENT</span>
-                </div>
-                <button type="button" id="stage-line-toggle" class="seg-btn-outline mono" aria-pressed="false">
-                  Show 40% reading line
-                </button>
-              </div>
-
-              <div class="live-session-grid">
-                <div class="live-session-left">
-                  <div class="sheet-eyebrow mono">YOUR LIVE SESSION</div>
-                  <h2 class="sheet-title">
-                    Watching <em id="stage-you-name">Curious Owl</em> read this page.
-                  </h2>
-                  <p class="live-session-lede">
-                    Measured locally in your browser using the same 40% reading line built into Okur.
-                  </p>
-
-                  <div class="live-kpis">
-                    <div class="live-kpi">
-                      <span class="mono live-kpi-k">Engaged time</span>
-                      <strong class="serif live-kpi-v" id="stage-tel-engaged">0s</strong>
-                    </div>
-                    <div class="live-kpi">
-                      <span class="mono live-kpi-k">Max scroll</span>
-                      <strong class="serif live-kpi-v" id="stage-tel-scroll">0%</strong>
-                    </div>
-                    <div class="live-kpi">
-                      <span class="mono live-kpi-k">Live status</span>
-                      <strong class="serif live-kpi-v" id="stage-tel-verdict" style="color: var(--read)">Reading</strong>
-                    </div>
-                    <div class="live-kpi">
-                      <span class="mono live-kpi-k">Data sent</span>
-                      <strong class="serif live-kpi-v">None</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="live-session-right">
-                  <div class="pane-head">
-                    <div>
-                      <h3 class="pane-title">Your live dwell per chapter</h3>
-                      <div class="pane-sub mono">Keep scrolling and watch your bars grow</div>
-                    </div>
-                    <span class="mono active-sec-badge" id="stage-tel-active">0m · Surface</span>
-                  </div>
-                  <div class="stage-dwell-list" id="stage-section-bars"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- §03 A3 "DELETE YOUR COOKIE POPUP" + MAKING SOFTWARE UNDER HOOD   -->
-      <!-- ================================================================ -->
-      <section
-        id="manual"
-        class="manual-section"
-        data-demo-section="#manual"
-        data-section-label="60m · Under the Hood"
-      >
-        <div class="container">
-          <div class="manual-rule-bar" aria-hidden="true"></div>
-
-          <div class="manual-top-head">
-            <div>
-              <div class="mono manual-kicker">HOW OKUR WORKS</div>
-              <h2 class="chapter-title">
-                Delete your cookie popup <em>forever</em>.
-              </h2>
-            </div>
-            <p class="manual-sub">
-              Skip the cookie wall. Get real reading insight without tracking anyone across days.
-            </p>
-          </div>
-
-          <div class="manual-spread">
-            <div class="manual-essay">
-              <p class="dropcap-lede">
-                At midnight UTC, yesterday&apos;s cryptographic salt dissolves. Yesterday&apos;s
-                <em>Quiet Lantern</em> wakes up as <em>Amber Quill</em>. No cookies, no stored IPs,
-                just honest insight into how today&apos;s writing landed.
-              </p>
-
-              <div class="manual-toc">
-                <div class="monograph-head mono">
-                  <span>HOW IT STAYS HONEST</span>
-                  <span>EDITION 01</span>
-                </div>
-                <ol class="roman-list roman-list-lg">
-                  <li>
-                    <span class="roman-num">i</span>
-                    <span class="roman-key">Timer pauses the moment a reader switches tabs or idles</span>
-                    <span class="roman-val mono">15s idle</span>
-                  </li>
-                  <li>
-                    <span class="roman-num">ii</span>
-                    <span class="roman-key">True reading medians, never skewed by one open tab</span>
-                    <span class="roman-val mono">exact median</span>
-                  </li>
-                  <li>
-                    <span class="roman-num">iii</span>
-                    <span class="roman-key">Fresh daily reader names at midnight, zero tracking</span>
-                    <span class="roman-val mono">0 cookies</span>
-                  </li>
-                  <li>
-                    <span class="roman-num">iv</span>
-                    <span class="roman-key">One tiny script for all your blogs and newsletters</span>
-                    <span class="roman-val mono">2.9 KB</span>
-                  </li>
-                </ol>
-              </div>
-            </div>
-
-            <!-- Making Software Archival Graph-Paper Blueprint Sheet -->
-            <div class="blueprint-sheet">
-              <span class="margin-tag-left mono" aria-hidden="true">FIG. 01 · READING DEPTH</span>
-              <span class="margin-tag-right mono" aria-hidden="true">40% READING LINE</span>
-
-              <div class="blueprint-inner">
-                <figure class="blueprint-fig">
-                  <svg viewBox="0 0 520 226" class="blueprint-svg" role="img" aria-label="Diagram showing an article crossing the 40 percent viewport reading line into the margin dwell tunnel">
-                    <rect x="28" y="18" width="268" height="188" rx="4" class="bp-frame" />
-                    <line x1="28" y1="38" x2="296" y2="38" class="bp-hairline" />
-                    <circle cx="40" cy="28" r="2.5" class="bp-dot" />
-                    <circle cx="49" cy="28" r="2.5" class="bp-dot" />
-                    <circle cx="58" cy="28" r="2.5" class="bp-dot" />
-                    <text x="72" y="31" class="bp-mono-sm">example.com/blog/essay</text>
-
-                    <rect x="48" y="50" width="132" height="7" rx="1.5" class="bp-muted-bar" />
-                    <rect x="48" y="62" width="218" height="4" rx="1" class="bp-faint-bar" />
-                    <rect x="48" y="70" width="194" height="4" rx="1" class="bp-faint-bar" />
-
-                    <rect x="42" y="84" width="240" height="52" rx="3" class="bp-active-box" />
-                    <rect x="50" y="94" width="158" height="8" rx="1.5" class="bp-ink-bar" />
-                    <rect x="50" y="108" width="214" height="4" rx="1" class="bp-muted-bar" />
-                    <rect x="50" y="117" width="188" height="4" rx="1" class="bp-muted-bar" />
-
-                    <rect x="48" y="148" width="116" height="7" rx="1.5" class="bp-muted-bar" />
-                    <rect x="48" y="160" width="208" height="4" rx="1" class="bp-faint-bar" />
-                    <rect x="48" y="176" width="96" height="14" rx="2" class="bp-sentinel" />
-                    <text x="55" y="186" class="bp-mono-xs">data-okur-end</text>
-
-                    <line x1="14" y1="106" x2="314" y2="106" class="bp-reading-line" />
-                    <rect x="190" y="96" width="96" height="18" rx="2" class="bp-badge-bg" />
-                    <text x="238" y="108" text-anchor="middle" class="bp-badge-txt">40% LINE</text>
-
-                    <path d="M314 106 H348" class="bp-arrow" />
-                    <path d="M343 102 L349 106 L343 110" class="bp-arrow" />
-
-                    <rect x="354" y="34" width="144" height="156" rx="4" class="bp-frame" />
-                    <text x="366" y="54" class="bp-mono-sm">MARGIN DWELL</text>
-                    <line x1="366" y1="62" x2="486" y2="62" class="bp-hairline" />
-
-                    <polygon points="374,72 392,72 390,112 387,154 379,154 376,112" class="bp-funnel" />
-                    <circle cx="383" cy="82" r="3" class="bp-node" />
-                    <circle cx="383" cy="112" r="3.5" class="bp-node-peak" />
-                    <circle cx="383" cy="144" r="3" class="bp-node" />
-
-                    <rect x="404" y="78" width="44" height="7" rx="1.5" class="bp-muted-bar" />
-                    <text x="456" y="85" class="bp-mono-xs">29s</text>
-
-                    <rect x="404" y="108" width="66" height="8" rx="1.5" class="bp-accent-bar" />
-                    <text x="475" y="115" class="bp-mono-xs">65s</text>
-
-                    <rect x="404" y="140" width="32" height="7" rx="1.5" class="bp-muted-bar" />
-                    <text x="444" y="147" class="bp-mono-xs">22s</text>
-
-                    <text x="366" y="176" class="bp-mono-xs">P75 + reach %</text>
-                  </svg>
-                  <figcaption class="mono">
-                    Fig. 1: Time counts only while a section crosses the reader&apos;s eye line.
-                  </figcaption>
-                </figure>
-
-                <div class="loop-strip mono" aria-label="How Okur measures reading">
-                  <div class="loop-step">
-                    <span class="loop-n">01</span>
-                    <strong>Active Tab</strong>
-                    <span>Pauses on idle</span>
-                  </div>
-                  <span class="loop-sep" aria-hidden="true">→</span>
-                  <div class="loop-step loop-step-accent">
-                    <span class="loop-n">02</span>
-                    <strong>40% Line</strong>
-                    <span>Section dwell</span>
-                  </div>
-                  <span class="loop-sep" aria-hidden="true">→</span>
-                  <div class="loop-step">
-                    <span class="loop-n">03</span>
-                    <strong>Daily Name</strong>
-                    <span>Resets nightly</span>
-                  </div>
-                  <span class="loop-sep" aria-hidden="true">→</span>
-                  <div class="loop-step">
-                    <span class="loop-n">04</span>
-                    <strong>Verdict</strong>
-                    <span>Read or skim</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Little Details Writers Love: 2x3 Visual Mini-UI Showcase Grid -->
-          <div class="craft-block">
-            <div class="craft-rule" aria-hidden="true">
-              <span class="craft-rule-accent"></span>
-            </div>
-            <div class="craft-intro">
-              <div class="craft-eyebrow">Little details writers love</div>
-              <h2 class="craft-heading serif">Built for writers who care about craft.</h2>
-            </div>
-
-            <div class="bento-showcase">
-              <!-- Card 01: ?notrack=1 & DNT/GPC -->
-              <article class="bento-card">
-                <div class="bento-card-copy">
-                  <h3 class="serif">Exclude yourself once</h3>
-                  <p>
-                    Open once with <code>?notrack=1</code> to stay excluded. Respects DNT and GPC.
-                  </p>
-                </div>
-                <div class="bento-ui">
-                  <div class="ui-bar mono">
-                    <span class="ui-bar-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <span class="ui-bar-url">blog.example.com/<strong>?notrack=1</strong></span>
-                  </div>
-                  <div class="ui-kv-list mono">
-                    <div class="ui-kv">
-                      <span>Your browser status</span>
-                      <span class="ui-pill ui-pill-read">Excluded ✓</span>
-                    </div>
-                    <div class="ui-kv">
-                      <span>Cookies written</span>
-                      <strong>0</strong>
-                    </div>
-                    <div class="ui-kv">
-                      <span>Future visits (no query)</span>
-                      <span class="ui-pill ui-pill-read">Remembered</span>
-                    </div>
-                    <div class="ui-kv">
-                      <span>DNT &amp; GPC privacy signals</span>
-                      <strong>Honored</strong>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <!-- Card 02: data-okur-ignore -->
-              <article class="bento-card">
-                <div class="bento-card-copy">
-                  <h3 class="serif">Count only the essay</h3>
-                  <p>
-                    Add <code>data-okur-ignore</code> to sidebars or comments so word counts stay true.
-                  </p>
-                </div>
-                <div class="bento-ui">
-                  <div class="ui-head mono">
-                    <span>Article word-count anatomy</span>
-                    <span>1,480 words</span>
-                  </div>
-                  <div class="ui-dom-list">
-                    <div class="ui-dom-row ui-dom-ignored">
-                      <span class="ui-dom-name">Table of contents</span>
-                      <span class="ui-pill ui-pill-muted mono">data-okur-ignore</span>
-                      <span class="ui-dom-w mono">0w</span>
-                    </div>
-                    <div class="ui-dom-row ui-dom-active">
-                      <span class="ui-dom-name"><strong>&lt;article&gt; Essay body</strong></span>
-                      <span class="ui-pill ui-pill-read mono">Tracked ✓</span>
-                      <span class="ui-dom-w mono"><strong>1,480w</strong></span>
-                    </div>
-                    <div class="ui-dom-row ui-dom-ignored">
-                      <span class="ui-dom-name">Related posts sidebar</span>
-                      <span class="ui-pill ui-pill-muted mono">data-okur-ignore</span>
-                      <span class="ui-dom-w mono">0w</span>
-                    </div>
-                    <div class="ui-dom-row ui-dom-ignored">
-                      <span class="ui-dom-name">Reader comments</span>
-                      <span class="ui-pill ui-pill-muted mono">data-okur-ignore</span>
-                      <span class="ui-dom-w mono">0w</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <!-- Card 03: Local-only Panel & /share/[token] -->
-              <article class="bento-card">
-                <div class="bento-card-copy">
-                  <h3 class="serif">Keep your panel private</h3>
-                  <p>
-                    Return <code>404</code> on public <code>/dashboard</code>, inspect locally, or share a <code>/share</code> link.
-                  </p>
-                </div>
-                <div class="bento-ui">
-                  <div class="ui-head mono">
-                    <span>Private dashboard mode</span>
-                    <span>Off the public web</span>
-                  </div>
-                  <div class="ui-kv-list mono">
-                    <div class="ui-kv">
-                      <span>Collect visits <em class="ui-sub">blog</em></span>
-                      <span class="ui-pill ui-pill-read">Live</span>
-                    </div>
-                    <div class="ui-kv">
-                      <span>Public /dashboard</span>
-                      <span class="ui-pill ui-pill-muted">Hidden · 404</span>
-                    </div>
-                    <div class="ui-kv">
-                      <span>Your laptop <em class="ui-sub">local</em></span>
-                      <span class="ui-pill ui-pill-read">Private view ✓</span>
-                    </div>
-                    <div class="ui-kv">
-                      <span>/share/9k2x…4p8m <em class="ui-sub">digest</em></span>
-                      <span class="ui-pill ui-pill-amber">Optional link</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <!-- Card 04: Keyboard-first Cmd+K, J/K, Cross-filter, CSV -->
-              <article class="bento-card">
-                <div class="bento-card-copy">
-                  <h3 class="serif">Keyboard-first workflow</h3>
-                  <p>
-                    Jump with <code>Cmd+K</code>, browse with <code>J/K</code>, click to filter, export CSV.
-                  </p>
-                </div>
-                <div class="bento-ui">
-                  <div class="ui-cmdk-bar mono">
-                    <span class="ui-kbd">⌘K</span>
-                    <span class="ui-cmdk-query">Filter by Hacker News…</span>
-                    <span class="ui-kbd">ESC</span>
-                  </div>
-                  <div class="ui-cmdk-list">
-                    <div class="ui-cmdk-row ui-cmdk-active">
-                      <span>Filter: <strong>Source = Hacker News</strong></span>
-                      <span class="mono">412 visitors</span>
-                    </div>
-                    <div class="ui-cmdk-row">
-                      <span>Open: Measuring real reading</span>
-                      <span class="mono ui-read-txt">68% read</span>
-                    </div>
-                    <div class="ui-cmdk-row">
-                      <span>Export active window (CSV / JSON)</span>
-                      <span class="ui-kbd mono">↵</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <!-- Card 05: Per 100 words Reading Density -->
-              <article class="bento-card">
-                <div class="bento-card-copy">
-                  <h3 class="serif">Spot dense paragraphs</h3>
-                  <p>
-                    Normalize dwell <strong>Per 100 words</strong> to see which short lines made readers pause.
-                  </p>
-                </div>
-                <div class="bento-ui">
-                  <div class="ui-head mono">
-                    <span>Pace per 100 words</span>
-                    <span>Densest first</span>
-                  </div>
-                  <div class="ui-bars-list">
-                    <div class="ui-bar-item">
-                      <div class="ui-bar-top">
-                        <span>#capping-beacons <em class="ui-sub mono">140w</em></span>
-                        <strong class="mono">24.2s</strong>
-                      </div>
-                      <div class="ui-bar-rail"><span style="width: 92%" class="ui-bar-fill-accent"></span></div>
-                    </div>
-                    <div class="ui-bar-item">
-                      <div class="ui-bar-top">
-                        <span>#reading-line <em class="ui-sub mono">340w</em></span>
-                        <strong class="mono">19.1s</strong>
-                      </div>
-                      <div class="ui-bar-rail"><span style="width: 72%"></span></div>
-                    </div>
-                    <div class="ui-bar-item">
-                      <div class="ui-bar-top">
-                        <span>#why-pageviews-lie <em class="ui-sub mono">190w</em></span>
-                        <strong class="mono">15.3s</strong>
-                      </div>
-                      <div class="ui-bar-rail"><span style="width: 56%"></span></div>
-                    </div>
-                    <div class="ui-bar-item">
-                      <div class="ui-bar-top">
-                        <span>#footprint <em class="ui-sub mono">160w</em></span>
-                        <strong class="mono">13.7s</strong>
-                      </div>
-                      <div class="ui-bar-rail"><span style="width: 46%"></span></div>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <!-- Card 06: $0/month Personal Hosting + Instant Verify -->
-              <article class="bento-card">
-                <div class="bento-card-copy">
-                  <h3 class="serif">Free to self-host</h3>
-                  <p>
-                    Runs at <strong>$0/mo</strong> on Vercel + Neon or Docker, with <code>?okur_debug=1</code>.
-                  </p>
-                </div>
-                <div class="bento-ui">
-                  <div class="ui-head mono">
-                    <span>Personal blog monthly cost</span>
-                    <span>Open source</span>
-                  </div>
-                  <div class="ui-cost-list">
-                    <div class="ui-cost-row ui-cost-okur">
-                      <span class="ui-cost-bar" style="width: 100%"></span>
-                      <span class="ui-cost-name"><strong>Okur</strong> <em class="mono">Vercel + Neon</em></span>
-                      <strong class="mono ui-read-txt">$0 / mo</strong>
-                    </div>
-                    <div class="ui-cost-row">
-                      <span class="ui-cost-bar" style="width: 58%"></span>
-                      <span class="ui-cost-name">Plausible Cloud</span>
-                      <span class="mono">$9 / mo</span>
-                    </div>
-                    <div class="ui-cost-row">
-                      <span class="ui-cost-bar" style="width: 82%"></span>
-                      <span class="ui-cost-name">Fathom Analytics</span>
-                      <span class="mono">$15 / mo</span>
-                    </div>
-                  </div>
-                  <div class="ui-debug-foot mono">
-                    <span class="live-dot live-dot-sm" aria-hidden="true"></span>
-                    <span>✓ Test visit verified · ?okur_debug=1</span>
-                  </div>
-                </div>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- §04 STRIPE PRESS BOOK-CLOTH QUICKSTART (C1: Technical kept here) -->
-      <!-- ================================================================ -->
-      <section
-        id="quickstart"
-        class="bookcloth-section"
-        data-demo-section="#quickstart"
-        data-section-label="80m · Install"
-      >
-        <div class="container">
-          <div class="bookcloth-bar mono">
-            <span>SELF-HOST IN TWO MINUTES</span>
-            <span>OPEN SOURCE · FREE FOR PERSONAL BLOGS</span>
-          </div>
-
-          <div class="quickstart-grid">
-            <div class="quickstart-rail">
-              <h2 class="chapter-title">
-                One script.<br />Your <em>database</em>.
-              </h2>
-              <p class="bookcloth-lede">
-                Run Postgres and Okur via Docker, or deploy free on Vercel + Neon.
-              </p>
-
-              <dl class="spec-ledger spec-ledger-ink">
-                <div class="spec-row">
-                  <dt>Tracker size</dt>
-                  <dd>2.9 KB gzip</dd>
-                </div>
-                <div class="spec-row">
-                  <dt>Dashboard access</dt>
-                  <dd>Private local or password</dd>
-                </div>
-                <div class="spec-row">
-                  <dt>Shortcuts</dt>
-                  <dd>Cmd+K · J/K · Alt+M</dd>
-                </div>
-                <div class="spec-row">
-                  <dt>Public sharing</dt>
-                  <dd>Optional /share link</dd>
-                </div>
-                <div class="spec-row">
-                  <dt>Your data</dt>
-                  <dd>Standard Postgres, easy export</dd>
-                </div>
-              </dl>
-
-              <div class="quickstart-cta">
-                <a
-                  href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSezergumus%2Fokur&root-directory=apps%2Fcollector&project-name=okur-analytics&repository-name=okur-analytics&env=DATABASE_URL,OKUR_DASHBOARD_PASSWORD&envDescription=Standard%20PostgreSQL%20URL%20and%20a%20password%20to%20unlock%20the%20remote%20dashboard"
-                  class="btn btn-gold btn-lg"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Deploy to Vercel →
-                </a>
-                <a
-                  href="https://github.com/Sezergumus/okur/blob/main/docs/integration.md"
-                  class="btn btn-bookcloth btn-lg"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Integration guide
-                </a>
-              </div>
-            </div>
-
-            <div class="code-plate">
-              <div class="code-plate-bar">
-                <div class="code-tabs" role="tablist" aria-label="Installation method">
-                  <button id="install-tab-docker" type="button" role="tab" class="code-tab" data-install-tab="docker" aria-selected="true" aria-controls="install-code-panel" tabindex="0">Docker Compose</button>
-                  <button id="install-tab-script" type="button" role="tab" class="code-tab" data-install-tab="script" aria-selected="false" aria-controls="install-code-panel" tabindex="-1">HTML / Astro</button>
-                  <button id="install-tab-next" type="button" role="tab" class="code-tab" data-install-tab="next" aria-selected="false" aria-controls="install-code-panel" tabindex="-1">npm (React / Next)</button>
-                  <button id="install-tab-yaml" type="button" role="tab" class="code-tab" data-install-tab="yaml" aria-selected="false" aria-controls="install-code-panel" tabindex="-1">okur.yml</button>
-                </div>
-                <button id="copy-install-btn" type="button" class="copy-chip copy-chip-ink">Copy</button>
-              </div>
-
-              <div id="install-code-panel" role="tabpanel" aria-labelledby="install-tab-docker" class="code-plate-body">
-                <ol id="install-code-lines" class="code-lines mono"></ol>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- §05 C2 PAYOFF: YOUR PERSONAL OKUR READING REPORT CARD            -->
-      <!-- ================================================================ -->
-      <section
-        id="report-card"
-        class="report-section"
-        data-demo-section="#report-card"
-        data-section-label="100m · Your Card"
-      >
-        <div class="container">
-          <div class="report-card">
-            <div class="report-card-top">
-              <div class="report-persona">
-                <img
-                  id="card-avatar-img"
-                  src="./assets/avatars/curious-owl.svg"
-                  alt="Your daily anonymous Okur ink portrait"
-                  class="report-avatar"
-                  width="76"
-                  height="76"
-                />
-                <div>
-                  <div class="mono report-eyebrow">
-                    <span>YOUR PERSONAL OKUR REPORT CARD</span>
-                    <span>·</span>
-                    <span id="card-code">#a4f9c2</span>
-                  </div>
-                  <h2 class="serif report-name" id="card-name">Curious Owl</h2>
-                  <p class="report-quip" id="card-quip">
-                    Measured locally in your browser with zero cookies and zero requests.
-                  </p>
-                </div>
-              </div>
-
-              <div class="report-stamp" id="card-verdict-stamp" data-verdict="skim">
-                <span class="mono report-stamp-k">VERDICT</span>
-                <strong class="serif report-stamp-v" id="card-verdict-text">Reading…</strong>
-              </div>
-            </div>
-
-            <div class="report-metrics mono">
-              <div>
-                <span>Engaged time</span>
-                <strong id="card-engaged">0s</strong>
-              </div>
-              <div>
-                <span>Tunnel depth</span>
-                <strong id="card-scroll">0%</strong>
-              </div>
-              <div>
-                <span>Paused longest on</span>
-                <strong id="card-favorite">0m · Surface</strong>
-              </div>
-              <div>
-                <span>Cookies / Sent</span>
-                <strong>0 / None</strong>
-              </div>
-            </div>
-
-            <div class="report-card-foot">
-              <span class="mono report-foot-note">
-                Want this on your own blog?
-              </span>
-              <div class="report-foot-actions">
-                <button type="button" id="card-reroll-btn" class="btn">
-                  Try tomorrow&apos;s persona ↻
-                </button>
-                <a
-                  href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FSezergumus%2Fokur&root-directory=apps%2Fcollector&project-name=okur-analytics&repository-name=okur-analytics&env=DATABASE_URL,OKUR_DASHBOARD_PASSWORD&envDescription=Standard%20PostgreSQL%20URL%20and%20a%20password%20to%20unlock%20the%20remote%20dashboard"
-                  class="btn btn-ink"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Deploy Okur free →
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- §06 KORU × OKUR: OPEN-BOOK ANAGRAM SPREAD                        -->
-      <!-- ================================================================ -->
-      <section
-        id="family"
-        class="diptych-section"
-        data-demo-section="#family"
-        data-section-label="Koru × Okur"
-      >
-        <div class="container diptych-intro">
-          <div class="mono manual-kicker">THE ANAGRAM FAMILY</div>
-          <h2 class="chapter-title">
-            <em>Koru</em> guards. <em>Okur</em> reads.
-          </h2>
-          <p class="diptych-sub">
-            Same four letters, two Turkish verbs, two opposite moods.
-          </p>
-        </div>
-
-        <div class="diptych-spread">
-          <article class="diptych-page diptych-koru">
-            <span class="diptych-watermark serif" aria-hidden="true">K</span>
-            <div class="diptych-content">
-              <div class="diptych-tag mono">
-                <span class="koru-pulse" aria-hidden="true"></span>
-                K · O · R · U · TURKISH: &ldquo;GUARDS&rdquo;
-              </div>
-              <h3 class="serif">Koru Uptime</h3>
-              <p>
-                Self-hosted uptime monitoring, incident ledgers, and obsidian status pages.
-              </p>
-              <a
-                href="https://github.com/Sezergumus/koru-uptime"
-                class="diptych-link mono"
-                target="_blank"
-                rel="noreferrer"
-              >
-                github.com/Sezergumus/koru-uptime →
-              </a>
-            </div>
-          </article>
-
-          <div class="diptych-spine" aria-hidden="true">
-            <span class="spine-badge mono">K·O·R·U ⇄ O·K·U·R</span>
-          </div>
-
-          <article class="diptych-page diptych-okur">
-            <span class="diptych-watermark serif" aria-hidden="true">O</span>
-            <div class="diptych-content">
-              <div class="diptych-tag mono">
-                <span class="okur-mark-dot" aria-hidden="true"></span>
-                O · K · U · R · TURKISH: &ldquo;READS&rdquo;
-              </div>
-              <h3 class="serif">Okur Analytics</h3>
-              <p>
-                Editorial reading analytics with daily ink personas and depth tunnels.
-              </p>
-              <a
-                href="https://github.com/Sezergumus/okur"
-                class="diptych-link mono"
-                target="_blank"
-                rel="noreferrer"
-              >
-                github.com/Sezergumus/okur →
-              </a>
-            </div>
-          </article>
-        </div>
-      </section>
-    </main>
-
-    <!-- PRINT COLOPHON FOOTER -->
-    <footer class="colophon">
-      <div class="container">
-        <div class="colophon-top">
-          <div class="colophon-brand">
-            <div class="colophon-wordmark serif">Okur<span class="colophon-dot">.</span></div>
-            <p class="colophon-stat mono">
-              2.9 KB · 0 cookies · Open source
-            </p>
-          </div>
-
-          <div class="colophon-cols">
-            <div class="colophon-col">
-              <div class="colophon-heading mono">PROJECT</div>
-              <a href="#sandbox">Reader Stories &amp; Ledger</a>
-              <a href="#manual">Under the Hood</a>
-              <a href="#quickstart">Self-Hosting</a>
-              <a href="#report-card">Your Report Card</a>
-            </div>
-            <div class="colophon-col">
-              <div class="colophon-heading mono">OPEN SOURCE</div>
-              <a href="https://github.com/Sezergumus/okur" target="_blank" rel="noreferrer">GitHub Repository</a>
-              <a href="https://github.com/Sezergumus/okur/blob/main/docs/integration.md" target="_blank" rel="noreferrer">Integration Guide</a>
-              <a href="https://github.com/Sezergumus/okur/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contributing</a>
-              <a href="https://github.com/Sezergumus/okur/blob/main/SECURITY.md" target="_blank" rel="noreferrer">Security</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="colophon-bottom mono">
-          <span>
-            Open source: Tracker (MIT) · Collector (AGPL-3.0)
-          </span>
-          <button type="button" id="footer-theme-btn" class="footer-theme-btn">
-            <kbd class="kbd-hint">Alt M</kbd>
-            <span id="footer-theme-label">Turn on Night Lamp</span>
-          </button>
-        </div>
-      </div>
+    </div>
+
+    <footer>
+      <p class="sib"><a href="https://github.com/Sezergumus/koru-uptime">Koru</a> guards. <em>Okur</em> reads.</p>
+      <p>Koru Uptime watches your servers. Okur Analytics shows how your essays are read. Both are open source.</p>
+      <p class="fine"><a href="https://github.com/Sezergumus/okur">GitHub</a><a href="https://github.com/Sezergumus/okur/blob/main/docs/integration.md">Integration guide</a><a href="https://github.com/Sezergumus/okur/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/Sezergumus/okur/blob/main/SECURITY.md">Security</a></p>
     </footer>
+  </section>
 
-    <!-- FLOATING LIVE SELF-TELEMETRY DOCK -->
-    <aside
-      class="telemetry-dock"
-      role="region"
-      aria-label="Live local reading telemetry for this page"
-    >
-      <div id="telemetry-drawer" class="telemetry-drawer" data-open="false" aria-hidden="true">
-        <div class="drawer-head">
-          <div>
-            <div class="drawer-title" id="drawer-you-title">Curious Owl&apos;s live ledger</div>
-            <div class="drawer-sub mono">Local to your browser · 0 cookies · nothing sent</div>
-          </div>
-          <span class="drawer-verdict mono" id="tel-verdict">Reading live</span>
-        </div>
-
-        <div class="drawer-sections" id="tel-section-bars"></div>
-
-        <div class="drawer-foot mono">
-          <span>Active depth: <strong id="tel-drawer-active">0m · Surface</strong></span>
-          <span>Idle pause: 15s</span>
-        </div>
-      </div>
-
-      <div class="telemetry-bar-pill">
-        <button
-          id="telemetry-expand"
-          type="button"
-          class="telemetry-summary-btn"
-          aria-expanded="false"
-          aria-controls="telemetry-drawer"
-          title="Inspect your live per-section reading dwell on this page"
-        >
-          <span class="live-dot" aria-hidden="true"></span>
-          <span class="tel-metric">
-            <strong id="tel-you-short">Curious Owl</strong>
-          </span>
-          <span class="tel-sep" aria-hidden="true">·</span>
-          <span class="tel-metric">
-            <strong id="tel-engaged">0s</strong>
-          </span>
-          <span class="tel-sep" aria-hidden="true">·</span>
-          <span class="tel-metric">
-            <strong id="tel-scroll">0%</strong>
-          </span>
-          <span class="tel-sep tel-hide-sm" aria-hidden="true">·</span>
-          <span class="tel-metric tel-hide-sm">
-            <span class="tel-k">Cookies</span>
-            <strong>0</strong>
-          </span>
-          <span class="tel-caret" id="tel-caret" aria-hidden="true">▴</span>
-        </button>
-
-        <button id="line-toggle" type="button" class="line-pill-btn" aria-pressed="false">
-          40% line
-        </button>
-      </div>
-    </aside>
-
-    <script defer src="./app.js"></script>
-  </body>
+  <svg id="turf" aria-hidden="true"></svg>
+  <div class="line" id="line" aria-hidden="true"><div class="lampstick"><div class="cord"></div><div class="lampbody"><div class="disc"></div><canvas id="lamp"></canvas></div></div></div>
+</div>
+<script src="./content.js"></script>
+<script src="./dig.js"></script>
+</body>
 </html>
